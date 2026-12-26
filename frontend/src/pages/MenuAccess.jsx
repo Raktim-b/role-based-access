@@ -10,7 +10,7 @@ const MenuAccess = () => {
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
 
-  const [menuId, setMenuId] = useState("");
+  const [menuId, setMenuId] = useState("all");
   const [departmentId, setDepartmentId] = useState("all");
   const [loadedDepartmentId, setLoadedDepartmentId] = useState("");
 

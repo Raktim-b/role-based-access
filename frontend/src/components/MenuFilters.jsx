@@ -43,7 +43,7 @@ const MenuFilters = ({
           disabled={!!busy}
           onChange={(e) => setDepartmentId(e.target.value)}
         >
-          <option value="all">Department</option>
+          <option value="all">All Department</option>
 
           {departments.map((dept) => (
             <option key={dept.id} value={dept.id}>
