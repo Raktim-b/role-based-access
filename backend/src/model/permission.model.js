@@ -1,0 +1,38 @@
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/dbCon");
+
+const Permission = sequelize.define("Permission", {
+  id: {
+    type: DataTypes.INTEGER,
+    primaryKey: true,
+    autoIncrement: true,
+  },
+  departmentId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  roleId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  menuId: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+  },
+  isAllowed: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
+  },
+}, {
+  tableName: "permissions",
+  timestamps: true,
+  indexes: [
+    {
+      unique: true,
+      fields: ["departmentId", "roleId", "menuId"],
+    },
+  ],
+});
+
+module.exports = Permission;

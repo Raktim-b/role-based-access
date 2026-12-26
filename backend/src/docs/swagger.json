@@ -1,0 +1,360 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Role Based Access Management API",
+    "version": "1.0.0",
+    "description": "REST APIs for department, role, menu and permission management."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "tags": [
+    { "name": "Departments" },
+    { "name": "Roles" },
+    { "name": "Menus" },
+    { "name": "Permissions" }
+  ],
+  "paths": {
+    "/department": {
+      "get": {
+        "tags": ["Departments"],
+        "summary": "Get all departments",
+        "responses": {
+          "200": { "description": "Departments fetched successfully" }
+        }
+      },
+      "post": {
+        "tags": ["Departments"],
+        "summary": "Create department",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/DepartmentBody"
+        },
+        "responses": {
+          "201": { "description": "Department created successfully" }
+        }
+      }
+    },
+    "/department/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Departments"],
+        "summary": "Get department by ID",
+        "responses": {
+          "200": { "description": "Department found" },
+          "404": { "description": "Department not found" }
+        }
+      },
+      "put": {
+        "tags": ["Departments"],
+        "summary": "Update department",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/DepartmentBody"
+        },
+        "responses": {
+          "200": { "description": "Department updated successfully" }
+        }
+      },
+      "delete": {
+        "tags": ["Departments"],
+        "summary": "Delete department",
+        "responses": {
+          "200": { "description": "Department deleted successfully" }
+        }
+      }
+    },
+    "/role": {
+      "get": {
+        "tags": ["Roles"],
+        "summary": "Get all roles",
+        "responses": {
+          "200": { "description": "Roles fetched successfully" }
+        }
+      },
+      "post": {
+        "tags": ["Roles"],
+        "summary": "Create role",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/RoleBody"
+        },
+        "responses": {
+          "201": { "description": "Role created successfully" }
+        }
+      }
+    },
+    "/role/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Roles"],
+        "summary": "Get role by ID",
+        "responses": {
+          "200": { "description": "Role found" },
+          "404": { "description": "Role not found" }
+        }
+      },
+      "put": {
+        "tags": ["Roles"],
+        "summary": "Update role",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/RoleBody"
+        },
+        "responses": {
+          "200": { "description": "Role updated successfully" }
+        }
+      },
+      "delete": {
+        "tags": ["Roles"],
+        "summary": "Delete role",
+        "responses": {
+          "200": { "description": "Role deleted successfully" }
+        }
+      }
+    },
+    "/menu": {
+      "get": {
+        "tags": ["Menus"],
+        "summary": "Get all menus",
+        "responses": {
+          "200": { "description": "Menus fetched successfully" }
+        }
+      },
+      "post": {
+        "tags": ["Menus"],
+        "summary": "Create menu or submenu",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/MenuBody"
+        },
+        "responses": {
+          "201": { "description": "Menu created successfully" }
+        }
+      }
+    },
+    "/menu/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/Id" }],
+      "get": {
+        "tags": ["Menus"],
+        "summary": "Get menu by ID",
+        "responses": {
+          "200": { "description": "Menu found" },
+          "404": { "description": "Menu not found" }
+        }
+      },
+      "put": {
+        "tags": ["Menus"],
+        "summary": "Update menu",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/MenuUpdateBody"
+        },
+        "responses": {
+          "200": { "description": "Menu updated successfully" }
+        }
+      },
+      "delete": {
+        "tags": ["Menus"],
+        "summary": "Delete menu and its descendants",
+        "responses": {
+          "200": { "description": "Menu deleted successfully" }
+        }
+      }
+    },
+    "/menu/main": {
+      "get": {
+        "tags": ["Menus"],
+        "summary": "Get all main menus",
+        "responses": {
+          "200": { "description": "Main menus fetched successfully" }
+        }
+      }
+    },
+    "/menu/tree": {
+      "get": {
+        "tags": ["Menus"],
+        "summary": "Get nested menu hierarchy",
+        "parameters": [
+          {
+            "name": "menuId",
+            "in": "query",
+            "required": false,
+            "description": "Leave empty to fetch all main menus",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": { "description": "Menu hierarchy fetched successfully" },
+          "404": { "description": "Main menu not found" }
+        }
+      }
+    },
+    "/permission": {
+      "get": {
+        "tags": ["Permissions"],
+        "summary": "Get department-wise permissions",
+        "parameters": [
+          {
+            "name": "departmentId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": { "description": "Permissions fetched successfully" },
+          "400": { "description": "Department ID is required" }
+        }
+      }
+    },
+    "/permission/single": {
+      "put": {
+        "tags": ["Permissions"],
+        "summary": "Assign or update permission",
+        "requestBody": {
+          "$ref": "#/components/requestBodies/PermissionBody"
+        },
+        "responses": {
+          "200": { "description": "Permission saved successfully" },
+          "400": { "description": "Invalid permission" },
+          "404": { "description": "Menu not found" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Id": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "integer"
+        },
+        "example": 1
+      }
+    },
+    "requestBodies": {
+      "DepartmentBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "SOFTWARE"
+                }
+              }
+            }
+          }
+        }
+      },
+      "RoleBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "ADMIN"
+                }
+              }
+            }
+          }
+        }
+      },
+      "MenuBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["name"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Project List"
+                },
+                "parentId": {
+                  "type": "integer",
+                  "nullable": true,
+                  "example": 1
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "isPermissionTarget": {
+                  "type": "boolean",
+                  "example": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "MenuUpdateBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Updated Menu"
+                },
+                "sortOrder": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "isPermissionTarget": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            }
+          }
+        }
+      },
+      "PermissionBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["departmentId", "roleId", "menuId", "isAllowed"],
+              "properties": {
+                "departmentId": {
+                  "type": "integer",
+                  "example": 1
+                },
+                "roleId": {
+                  "type": "integer",
+                  "example": 2
+                },
+                "menuId": {
+                  "type": "integer",
+                  "example": 3
+                },
+                "isAllowed": {
+                  "type": "boolean",
+                  "example": true
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

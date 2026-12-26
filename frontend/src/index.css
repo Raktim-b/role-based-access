@@ -1,0 +1,357 @@
+/* Global CSS */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  font-size: 14px;
+  background-color: #edf1f5;
+  color: #263445;
+}
+
+button,
+select {
+  font-family: inherit;
+}
+
+/* Menu Access Section */
+
+.menu-access-section {
+  padding: 20px;
+}
+
+.menu-access-card {
+  padding: 24px;
+  background-color: #ffffff;
+  border-radius: 12px;
+}
+
+.menu-access-title {
+  font-size: 23px;
+  font-weight: 700;
+  color: #203b58;
+  margin-bottom: 6px;
+}
+
+.menu-access-description {
+  font-size: 14px;
+  margin-bottom: 18px;
+  color: #526071;
+}
+
+/* Menu Filters */
+
+.filter-item {
+  width: 260px;
+  max-width: 100%;
+}
+
+.filter-item .form-label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+
+.filter-item .form-select {
+  min-height: 39px;
+  font-size: 14px;
+  border-radius: 5px;
+  border-color: #bac5d1;
+}
+
+.filter-item .form-select:focus {
+  border-color: #42688c;
+  box-shadow: 0 0 0 2px #42688c20;
+}
+.custom-form-select {
+  padding: 7px 10px;
+  min-width: 260px;
+  margin-top: 4px;
+  border: 2px solid #2f5597;
+  font-size: 14px;
+}
+/* Add Button */
+.add-menu-btn {
+  min-height: 39px;
+  padding: 8px 15px;
+  background-color: #edf2f7;
+  color: #203b58;
+  border: 1px solid #203b58;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.add-menu-btn:hover {
+  background-color: #203b58;
+  color: #ffffff;
+  border-color: #203b58;
+}
+
+.add-menu-btn:focus-visible {
+  outline: 2px solid #42688c;
+  outline-offset: 2px;
+}
+
+.add-menu-btn:disabled {
+  background-color: #f1f3f5;
+  color: #8593a3;
+  border-color: #c5ced8;
+  opacity: 1;
+}
+/* Empty State */
+
+.empty-state {
+  padding: 40px 15px;
+  border: 2px dashed #c5cad3;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: #526071;
+}
+/* Save access button */
+.save-access-btn {
+  min-height: 39px;
+  padding: 8px 16px;
+  background-color: #203b58;
+  color: #ffffff;
+  font-size: 14px;
+  border: none;
+  border-radius: 5px;
+}
+
+.save-access-btn:hover {
+  background-color: #162c45;
+  color: #ffffff;
+}
+
+.save-access-btn:disabled {
+  background-color: #a6b4c4;
+  color: #ffffff;
+  cursor: not-allowed;
+}
+
+.save-message {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+/* Permission Table Wrapper */
+
+.permission-table-wrapper {
+  width: 100%;
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+}
+
+/* Permission Table */
+
+.permission-table {
+  width: 100%;
+  white-space: nowrap;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.permission-table th,
+.permission-table td {
+  min-width: 140px;
+  padding: 8px;
+  font-size: 13px;
+  vertical-align: middle;
+  border-color: #dbe1e8;
+}
+
+/* Sticky Table Header */
+
+.permission-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: #d9e1f2;
+  color: #203b58;
+  font-weight: 600;
+  height: 46px;
+}
+
+/* Sticky First Column */
+
+.permission-table th:first-child,
+.permission-table td:first-child {
+  position: sticky;
+  left: 0;
+  min-width: 260px;
+  z-index: 1;
+}
+
+.permission-table thead th:first-child {
+  z-index: 3;
+  background-color: #203864;
+  color: #ffffff;
+}
+
+/* Parent Menu Row */
+
+.permission-table .parent-row td {
+  background-color: #203864;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Grouping Menu Row */
+
+.permission-table .group-row td {
+  background-color: #ffd591;
+  border-bottom: 1px solid #eaf1ff;
+  color: #28483f;
+  font-weight: 600;
+}
+
+/* Individual Menu Row */
+
+.permission-table .menu-row td {
+  background-color: #ffffff;
+  color: #263445;
+}
+
+/* Permission Dropdowns */
+
+.permission-table .form-select {
+  min-width: 120px;
+  font-size: 13px;
+  height: 32px;
+  border-radius: 5px;
+  border-color: #c8d0da;
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+.permission-table .form-select:focus {
+  border-color: #42688c;
+  box-shadow: none;
+}
+
+.permission-table .form-select:disabled {
+  background-color: #f3f5f7;
+  color: #929ba5;
+  cursor: not-allowed;
+}
+
+/* Expand and Collapse Button */
+
+.expand-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Scrollbar */
+
+.permission-table-wrapper::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.permission-table-wrapper::-webkit-scrollbar-track {
+  background-color: #f1f3f5;
+}
+
+.permission-table-wrapper::-webkit-scrollbar-thumb {
+  background-color: #a4adb8;
+  border-radius: 10px;
+}
+
+.permission-table-wrapper::-webkit-scrollbar-thumb:hover {
+  background-color: #7b8794;
+}
+/* Menu action buttons */
+
+.menu-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #42688c;
+  padding: 3px;
+  cursor: pointer;
+}
+
+.menu-action-btn:hover {
+  color: #162c45;
+}
+
+.menu-action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.delete-menu-btn {
+  color: #dc3545;
+}
+
+.delete-menu-btn:hover {
+  color: #a71d2a;
+}
+
+/* Table first column */
+
+.permission-table th:first-child,
+.permission-table td:first-child {
+  min-width: 280px;
+}
+
+/* Modal */
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #203b58;
+}
+
+.modal-body .form-control,
+.modal-body .form-select {
+  font-size: 14px;
+}
+/* Responsive CSS */
+
+@media (max-width: 576px) {
+  .menu-access-section {
+    padding: 12px;
+  }
+
+  .menu-access-card {
+    padding: 16px;
+  }
+
+  .menu-access-title {
+    font-size: 20px;
+  }
+
+  .filter-item {
+    width: 100%;
+  }
+
+  .permission-table th:first-child,
+  .permission-table td:first-child {
+    min-width: 190px;
+  }
+}
