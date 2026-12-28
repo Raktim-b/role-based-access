@@ -1,80 +1,164 @@
-import { useState } from "react";
+import { useState, useMemo, useCallback, memo } from "react";
 import MenuRow from "./MenuRow";
+import MenuUserModal from "./modals/MenuUserModal";
 
 const PermissionTable = ({
-  menus,
-  roles,
-  getPermissionValue,
+  menus = [],
+  roles = [],
+  permissions = [],
+  departments = [],
+  departmentId,
   disabled,
+  busy,
+  hasChanges,
+  collapsedMenus = [],
+  toggleMenu,
   onPermissionChange,
   onMenuAction,
-  menuActionsDisabled,
 }) => {
-  const [collapsedMenus, setCollapsedMenus] = useState([]);
+  const [userModal, setUserModal] = useState(null);
 
-  const toggleMenu = (id) => {
-    setCollapsedMenus((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
-  };
+  // Create permission lookup only when permission data changes
+  const permissionMap = useMemo(() => {
+    const map = new Map();
 
-  const rows = [];
+    const departmentIds = new Set(departments.map((dept) => String(dept.id)));
 
-  for (const menu of menus) {
-    rows.push({ menu, level: 0 });
+    permissions.forEach((item) => {
+      const key = `${item.menuId}-${item.roleId}`;
+      const deptId = String(item.departmentId);
 
-    if (collapsedMenus.includes(menu.id)) continue;
-
-    for (const subMenu of menu.children) {
-      rows.push({ menu: subMenu, level: 1 });
-
-      if (collapsedMenus.includes(subMenu.id)) continue;
-
-      for (const child of subMenu.children) {
-        rows.push({ menu: child, level: 2 });
-
-        if (collapsedMenus.includes(child.id)) continue;
-
-        for (const lastChild of child.children) {
-          rows.push({ menu: lastChild, level: 3 });
-        }
+      if (departmentIds.size && !departmentIds.has(deptId)) {
+        return;
       }
-    }
-  }
+
+      if (!map.has(key)) {
+        map.set(key, {
+          departments: new Set(),
+          allowed: new Set(),
+        });
+      }
+
+      const permission = map.get(key);
+
+      permission.departments.add(deptId);
+
+      if (item.isAllowed === true || item.isAllowed === 1) {
+        permission.allowed.add(deptId);
+      } else {
+        permission.allowed.delete(deptId);
+      }
+    });
+
+    return map;
+  }, [permissions, departments]);
+
+  // Get permission value without filtering the entire array
+  const getPermissionValue = useCallback(
+    (menuId, roleId) => {
+      const permission = permissionMap.get(`${menuId}-${roleId}`);
+
+      if (!permission) return "false";
+
+      // Selected department
+      if (departmentId && departmentId !== "all") {
+        return permission.allowed.has(String(departmentId)) ? "true" : "false";
+      }
+
+      // All departments
+      const totalDepartments =
+        departments.length || permission.departments.size;
+
+      if (permission.allowed.size === 0) return "false";
+
+      if (permission.allowed.size === totalDepartments) {
+        return "true";
+      }
+
+      return "mixed";
+    },
+    [permissionMap, departmentId, departments.length],
+  );
+
+  // Calculate visible menu rows only when menus or collapse state change
+  const visibleMenus = useMemo(() => {
+    const rows = [];
+    const collapsed = new Set(collapsedMenus);
+
+    const buildRows = (items, level = 0) => {
+      items.forEach((menu) => {
+        rows.push({
+          menu,
+          level,
+          isCollapsed: collapsed.has(menu.id),
+        });
+
+        if (menu.children?.length && !collapsed.has(menu.id)) {
+          buildRows(menu.children, level + 1);
+        }
+      });
+    };
+
+    buildRows(menus);
+
+    return rows;
+  }, [menus, collapsedMenus]);
+
+  // Open user modal
+  const openUserModal = useCallback((menu, mode) => {
+    setUserModal({ menu, mode });
+  }, []);
+
+  // Close user modal
+  const closeUserModal = useCallback(() => {
+    setUserModal(null);
+  }, []);
 
   return (
-    <div className="permission-table-wrapper">
-      <table className="table table-bordered permission-table mb-0">
-        <thead>
-          <tr>
-            <th>Submenu</th>
+    <>
+      <div className="permission-table-wrapper">
+        <table className="table table-bordered permission-table mb-0">
+          <thead>
+            <tr>
+              <th>Submenu</th>
 
-            {roles.map((role) => (
-              <th key={role.id}>{role.name}</th>
+              {roles.map((role) => (
+                <th key={role.id}>{role.name}</th>
+              ))}
+            </tr>
+          </thead>
+
+          <tbody>
+            {visibleMenus.map(({ menu, level, isCollapsed }) => (
+              <MenuRow
+                key={menu.id}
+                menu={menu}
+                level={level}
+                roles={roles}
+                isCollapsed={isCollapsed}
+                disabled={disabled}
+                busy={busy}
+                hasChanges={hasChanges}
+                toggleMenu={toggleMenu}
+                onMenuAction={onMenuAction}
+                onPermissionChange={onPermissionChange}
+                getPermissionValue={getPermissionValue}
+                openUserModal={openUserModal}
+              />
             ))}
-          </tr>
-        </thead>
+          </tbody>
+        </table>
+      </div>
 
-        <tbody>
-          {rows.map(({ menu, level }) => (
-            <MenuRow
-              key={menu.id}
-              menu={menu}
-              level={level}
-              roles={roles}
-              getPermissionValue={getPermissionValue}
-              disabled={disabled}
-              onPermissionChange={onPermissionChange}
-              collapsedMenus={collapsedMenus}
-              toggleMenu={toggleMenu}
-              onMenuAction={onMenuAction}
-              menuActionsDisabled={menuActionsDisabled}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+      {userModal && (
+        <MenuUserModal
+          menu={userModal.menu}
+          mode={userModal.mode}
+          onClose={closeUserModal}
+        />
+      )}
+    </>
   );
 };
 
-export default PermissionTable;
+export default memo(PermissionTable);

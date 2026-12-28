@@ -35,7 +35,22 @@ select {
   color: #203b58;
   margin-bottom: 6px;
 }
+.admin-logout-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #20375d;
+  background: #f5f7fa;
+  border: 1px solid #c8d2de;
+  border-radius: 5px;
+  transition: all 0.2s ease;
+}
 
+.admin-logout-btn:hover {
+  color: #dc3545;
+  background: #fce8e8;
+  border-color: #dc3545;
+}
 .menu-access-description {
   font-size: 14px;
   margin-bottom: 18px;
@@ -187,7 +202,9 @@ select {
 .permission-table td:first-child {
   position: sticky;
   left: 0;
-  min-width: 260px;
+  /* width: 300px; */
+  min-width: 200px;
+  /* max-width: 340px; */
   z-index: 1;
 }
 
@@ -312,13 +329,6 @@ select {
   color: #a71d2a;
 }
 
-/* Table first column */
-
-.permission-table th:first-child,
-.permission-table td:first-child {
-  min-width: 280px;
-}
-
 /* Modal */
 
 .modal-title {
@@ -330,6 +340,239 @@ select {
 .modal-body .form-control,
 .modal-body .form-select {
   font-size: 14px;
+}
+
+/* Add User Modal */
+
+/* Menu action buttons */
+
+.menu-user-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.menu-user-action:hover {
+  background-color: rgba(128, 128, 128, 0.15);
+}
+
+.menu-user-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* User modal */
+
+.menu-user-dialog {
+  width: 440px;
+  max-width: 92vw;
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: #fff;
+  color: #20375d;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.menu-user-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* Modal header */
+
+.menu-user-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.menu-user-header h5 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.menu-user-header p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Close button */
+
+.menu-user-close {
+  display: flex;
+  padding: 4px;
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.menu-user-close:hover {
+  color: #dc3545;
+}
+
+/* Modal body */
+
+.menu-user-body {
+  padding: 20px;
+  font-size: 14px;
+}
+
+.menu-user-body textarea {
+  font-size: 14px;
+  resize: vertical;
+}
+
+.menu-user-body textarea:focus {
+  border-color: #20375d;
+  box-shadow: none;
+}
+
+/* Add user button */
+
+.menu-user-save {
+  background: #20375d;
+  color: #fff;
+  border: 1px solid #20375d;
+}
+
+.menu-user-save:hover {
+  background: #152947;
+  color: #fff;
+}
+
+.menu-user-save:disabled {
+  background: #aab7c5;
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Assigned users list */
+
+.menu-user-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.menu-user-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  background: #f4f6f9;
+  border: 1px solid #e0e5ec;
+  border-radius: 6px;
+  color: #20375d;
+}
+
+.menu-user-item:last-child {
+  margin-bottom: 0;
+}
+/* Login Page */
+
+/* Login page */
+
+.admin-login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #edf1f5;
+}
+
+/* Login card */
+
+.admin-login-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 35px;
+  background: #fff;
+  border: 1px solid #e1e6ec;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(32, 55, 93, 0.08);
+}
+
+/* Login heading */
+
+.admin-login-card h3 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #20375d;
+}
+
+/* Form labels */
+
+.admin-login-card .form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #25384d;
+}
+
+/* Input fields */
+
+.admin-login-card .form-control {
+  height: 44px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 1px solid #c8d0da;
+  border-radius: 6px;
+  transition: border-color 0.2s ease;
+}
+
+.admin-login-card .form-control::placeholder {
+  color: #929ba7;
+}
+
+.admin-login-card .form-control:focus {
+  border-color: #20375d;
+  box-shadow: 0 0 0 2px rgba(32, 55, 93, 0.1);
+}
+
+/* Login button */
+
+.admin-login-btn {
+  height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  background: #20375d;
+  color: #fff;
+  border: 1px solid #20375d;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.admin-login-btn:hover {
+  background: #152947;
+  border-color: #152947;
+  color: #fff;
+}
+
+.admin-login-btn:disabled {
+  background: #a1adbd;
+  border-color: #a1adbd;
+  color: #fff;
+}
+
+/* Error message */
+
+.admin-login-card .text-danger {
+  font-size: 13px;
 }
 /* Responsive CSS */
 

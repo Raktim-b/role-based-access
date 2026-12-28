@@ -2,6 +2,7 @@ const Department = require("./department.model");
 const Role = require("./role.model");
 const Menu = require("./menu.model");
 const Permission = require("./permission.model");
+const MenuUser = require("./menuUser.model");
 
 // Menu self-referencing association
 Menu.hasMany(Menu, {
@@ -49,9 +50,22 @@ Permission.belongsTo(Menu, {
   onDelete: "CASCADE",
 });
 
+// Manu User
+
+// Menu and MenuUser relationship
+Menu.hasMany(MenuUser, {
+  foreignKey: "menuId",
+  onDelete: "CASCADE",
+});
+
+MenuUser.belongsTo(Menu, {
+  foreignKey: "menuId",
+});
+
 module.exports = {
   Department,
   Role,
   Menu,
   Permission,
+  MenuUser,
 };

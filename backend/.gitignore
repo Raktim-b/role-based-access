@@ -1,7 +1,9 @@
 # Dependencies
 node_modules/
 
-
+.env
+.env.*
+*.log
 # Microsoft Word documents
 *.doc
 *.docx

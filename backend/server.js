@@ -1,8 +1,9 @@
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
-const sequelize = require("./src/config/dbCon");
+const cookieParser = require("cookie-parser");
 const swaggerUi = require("swagger-ui-express");
+const sequelize = require("./src/config/dbCon");
 const swaggerDocument = require("./src/docs/swagger.json");
 const logger = require("./src/utils/logger");
 const router = require("./src/routes");
@@ -10,9 +11,14 @@ const router = require("./src/routes");
 require("./src/model");
 
 const app = express();
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  }),
+);
 app.use(express.json());
-
+app.use(cookieParser());
 app.use("/api/v1", router);
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 const PORT = process.env.PORT;

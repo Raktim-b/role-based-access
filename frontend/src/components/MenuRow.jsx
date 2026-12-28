@@ -1,79 +1,119 @@
-import { ChevronDown, ChevronRight, Plus, Pencil, Trash2 } from "lucide-react";
+import { memo } from "react";
+
+import {
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Pencil,
+  Trash2,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
 const MenuRow = ({
   menu,
   level,
   roles,
-  getPermissionValue,
+  isCollapsed,
   disabled,
-  onPermissionChange,
-  collapsedMenus,
+  busy,
+  hasChanges,
   toggleMenu,
+  onPermissionChange,
   onMenuAction,
-  menuActionsDisabled,
+  getPermissionValue,
+  openUserModal,
 }) => {
-  const hasChildren = menu.children.length > 0;
+  const hasChildren = menu.children?.length > 0;
 
-  const isCollapsed = collapsedMenus.includes(menu.id);
+  const actionsDisabled = !!busy || hasChanges;
+
+  const rowClass =
+    level === 0 ? "parent-row" : level === 1 ? "group-row" : "menu-row";
 
   return (
-    <tr
-      className={
-        level === 0 ? "parent-row" : level === 1 ? "group-row" : "menu-row"
-      }
-    >
+    <tr className={rowClass}>
+      {/* Menu column */}
       <td>
-        <div
-          className="d-flex align-items-center gap-2"
-          style={{ paddingLeft: level * 18 }}
-        >
-          {hasChildren && (
-            <button
-              type="button"
-              className="expand-btn"
-              onClick={() => toggleMenu(menu.id)}
-              aria-label={`${isCollapsed ? "Expand" : "Collapse"} ${menu.name}`}
-              aria-expanded={!isCollapsed}
-            >
-              {isCollapsed ? (
-                <ChevronRight size={14} />
-              ) : (
-                <ChevronDown size={14} />
-              )}
-            </button>
-          )}
-
-          <span>{menu.name}</span>
-
-          <div className="menu-actions ms-auto">
-            {level < 3 && (
+        <div className="d-flex align-items-center justify-content-between gap-2">
+          {/* Menu name */}
+          <div
+            className="d-flex align-items-center gap-2"
+            style={{ paddingLeft: level * 18 }}
+          >
+            {hasChildren && (
               <button
                 type="button"
-                className="menu-action-btn"
-                title="Add child menu"
-                disabled={menuActionsDisabled}
-                onClick={() => onMenuAction("add", menu)}
+                className="expand-btn"
+                onClick={() => toggleMenu(menu.id)}
+                aria-expanded={!isCollapsed}
+                aria-label={`Toggle ${menu.name}`}
               >
-                <Plus size={15} />
+                {isCollapsed ? (
+                  <ChevronRight size={14} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
               </button>
             )}
 
+            <span>{menu.name}</span>
+          </div>
+
+          {/* Menu actions */}
+          <div className="d-flex align-items-center gap-1 flex-shrink-0">
+            {/* Add user */}
             <button
               type="button"
-              className="menu-action-btn"
+              className="menu-user-action"
+              title="Add user"
+              aria-label={`Add user to ${menu.name}`}
+              onClick={() => openUserModal(menu, "add")}
+              disabled={!!busy}
+            >
+              <UserPlus size={15} />
+            </button>
+
+            {/* View users */}
+            <button
+              type="button"
+              className="menu-user-action"
+              title="View users"
+              aria-label={`View users of ${menu.name}`}
+              onClick={() => openUserModal(menu, "list")}
+            >
+              <Users size={15} />
+            </button>
+
+            {/* Add child menu */}
+            <button
+              type="button"
+              className="menu-user-action"
+              title="Add child menu"
+              onClick={() => onMenuAction("add", menu)}
+              disabled={actionsDisabled}
+            >
+              <Plus size={14} />
+            </button>
+
+            {/* Edit menu */}
+            <button
+              type="button"
+              className="menu-user-action"
               title="Edit menu"
-              disabled={menuActionsDisabled}
               onClick={() => onMenuAction("edit", menu)}
+              disabled={actionsDisabled}
             >
               <Pencil size={14} />
             </button>
 
+            {/* Delete menu */}
             <button
               type="button"
-              className="menu-action-btn delete-menu-btn"
+              className="menu-user-action text-danger"
               title="Delete menu"
-              disabled={menuActionsDisabled}
               onClick={() => onMenuAction("delete", menu)}
+              disabled={actionsDisabled}
             >
               <Trash2 size={14} />
             </button>
@@ -81,19 +121,21 @@ const MenuRow = ({
         </div>
       </td>
 
+      {/* Role permission columns */}
       {roles.map((role) => {
         const value = getPermissionValue(menu.id, role.id);
+
+        const bgClass =
+          value === "true"
+            ? "bg-success-subtle"
+            : value === "false"
+              ? "bg-danger-subtle"
+              : "bg-warning-subtle";
 
         return (
           <td key={role.id}>
             <select
-              className={`form-select form-select-sm ${
-                value === "true"
-                  ? "bg-success-subtle"
-                  : value === "false"
-                    ? "bg-danger-subtle"
-                    : "bg-warning-subtle"
-              }`}
+              className={`form-select form-select-sm ${bgClass}`}
               disabled={disabled}
               value={value}
               onChange={(e) =>
@@ -117,4 +159,4 @@ const MenuRow = ({
   );
 };
 
-export default MenuRow;
+export default memo(MenuRow);

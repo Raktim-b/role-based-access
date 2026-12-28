@@ -1,299 +1,397 @@
-import { useEffect, useState } from "react";
-import api from "../service/api";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { LogOut } from "lucide-react";
 import MenuFilters from "../components/MenuFilters";
 import PermissionTable from "../components/PermissionTable";
 import MenuModal from "../components/modals/MenuModal";
 
-const MenuAccess = () => {
+import api from "../service/api";
+
+// Unique permission key
+const getKey = (item) => `${item.departmentId}-${item.menuId}-${item.roleId}`;
+
+const MenuAccess = ({ onLogout }) => {
   const [menuTree, setMenuTree] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [roles, setRoles] = useState([]);
-  const [permissions, setPermissions] = useState([]);
+
+  const [savedPermissions, setSavedPermissions] = useState([]);
+  const [changedPermissions, setChangedPermissions] = useState({});
 
   const [menuId, setMenuId] = useState("all");
   const [departmentId, setDepartmentId] = useState("all");
-  const [loadedDepartmentId, setLoadedDepartmentId] = useState("");
 
-  const [changedPermissions, setChangedPermissions] = useState([]);
+  const [collapsedMenus, setCollapsedMenus] = useState([]);
   const [menuModal, setMenuModal] = useState(null);
-  const [busy, setBusy] = useState("");
+
+  const [busy, setBusy] = useState("loading");
   const [message, setMessage] = useState("");
 
-  // Filter selected main menu
-  const menus =
-    menuId === "all"
-      ? menuTree
-      : menuTree.filter((menu) => menu.id === Number(menuId));
+  const hasChanges = Object.keys(changedPermissions).length > 0;
 
-  // Get selected department IDs
-  const selectedDepartmentIds =
-    departmentId === "all"
-      ? departments.map((dept) => dept.id)
-      : [Number(departmentId)];
-
-  // Fetch menu tree
-  const getMenus = async () => {
-    const res = await api.get("/menu/tree");
-
-    const data = res.data.data;
-
-    setMenuTree(data);
-
-    setMenuId((prev) =>
-      prev === "all" || data.some((menu) => menu.id === Number(prev))
-        ? prev
-        : "",
-    );
-  };
-
-  // Fetch initial data
-  const getInitialData = async () => {
-    try {
-      await getMenus();
-
-      const deptRes = await api.get("/department");
-      const roleRes = await api.get("/role");
-
-      setDepartments(deptRes.data.data);
-      setRoles(roleRes.data.data);
-    } catch (error) {
-      console.log(error);
-    }
-  };
-
+  // Load initial data
   useEffect(() => {
-    getInitialData();
-  }, []);
+    const controller = new AbortController();
 
-  // Fetch department permissions
-  useEffect(() => {
-    let ignore = false;
-
-    setPermissions([]);
-    setLoadedDepartmentId("");
-
-    const getPermissions = async () => {
+    const fetchData = async () => {
       try {
-        const ids =
-          departmentId === "all"
-            ? departments.map((dept) => dept.id)
-            : [Number(departmentId)];
+        const config = { signal: controller.signal };
 
-        if (!ids.length) return;
+        const [menuRes, deptRes, roleRes] = await Promise.all([
+          api.get("/menu/tree", config),
+          api.get("/department", config),
+          api.get("/role", config),
+        ]);
 
-        const responses = await Promise.all(
-          ids.map((id) => api.get(`/permission?departmentId=${id}`)),
+        const departmentList = deptRes.data.data;
+
+        setMenuTree(menuRes.data.data);
+        setDepartments(departmentList);
+        setRoles(roleRes.data.data);
+
+        // Fetch all department permissions once
+        const permissionResponses = await Promise.all(
+          departmentList.map((dept) =>
+            api.get("/permission", {
+              ...config,
+              params: { departmentId: dept.id },
+            }),
+          ),
         );
 
-        if (!ignore) {
-          setPermissions(responses.flatMap((res) => res.data.data));
+        const permissionData = permissionResponses.flatMap((res, index) =>
+          res.data.data.map((item) => ({
+            ...item,
+            departmentId: item.departmentId ?? departmentList[index].id,
+          })),
+        );
 
-          setLoadedDepartmentId(departmentId);
-        }
+        setSavedPermissions(permissionData);
       } catch (error) {
-        console.log(error);
-
-        if (!ignore) {
-          setMessage("Failed to fetch permissions");
+        if (!controller.signal.aborted) {
+          setMessage("Failed to fetch data");
+          console.error(error);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setBusy("");
         }
       }
     };
 
-    getPermissions();
+    fetchData();
 
-    return () => {
-      ignore = true;
-    };
-  }, [departmentId, departments, menuTree]);
+    return () => controller.abort();
+  }, []);
 
-  // Change department
-  const handleDepartmentChange = (id) => {
-    if (
-      changedPermissions.length &&
-      !window.confirm("Discard unsaved permissions?")
-    ) {
-      return;
+  // Filter main menus
+  const filteredMenus = useMemo(() => {
+    if (!menuId) return [];
+
+    if (menuId === "all") {
+      return menuTree;
     }
 
-    setLoadedDepartmentId("");
-    setDepartmentId(id);
-    setChangedPermissions([]);
-    setMessage("");
-  };
+    return menuTree.filter((menu) => String(menu.id) === String(menuId));
+  }, [menuTree, menuId]);
 
-  // Get permission value
-  const getPermissionValue = (menuId, roleId) => {
-    const allowedCount = selectedDepartmentIds.filter((id) =>
-      permissions.some(
-        (item) =>
-          item.departmentId === id &&
-          item.menuId === menuId &&
-          item.roleId === roleId &&
-          item.isAllowed,
-      ),
-    ).length;
+  // Saved permission lookup
+  const savedPermissionMap = useMemo(() => {
+    return new Map(savedPermissions.map((item) => [getKey(item), item]));
+  }, [savedPermissions]);
 
-    if (allowedCount === 0) {
-      return "false";
-    }
+  // Merge saved permissions and unsaved changes
+  const permissions = useMemo(() => {
+    const map = new Map(savedPermissionMap);
 
-    if (allowedCount === selectedDepartmentIds.length) {
-      return "true";
-    }
+    Object.values(changedPermissions).forEach((item) => {
+      map.set(getKey(item), item);
+    });
 
-    return "mixed";
-  };
+    return Array.from(map.values());
+  }, [savedPermissionMap, changedPermissions]);
 
-  // Change permission for selected departments
-  const handlePermissionChange = (menuId, roleId, isAllowed) => {
-    const newPermissions = selectedDepartmentIds.map((id) => ({
-      departmentId: id,
-      menuId,
-      roleId,
-      isAllowed,
-    }));
+  // Handle permission change
+  const handlePermissionChange = useCallback(
+    (menuId, roleId, isAllowed) => {
+      const selectedDepartments =
+        departmentId === "all" || !departmentId
+          ? departments
+          : departments.filter(
+              (dept) => String(dept.id) === String(departmentId),
+            );
 
-    const updatePermission = (prev) => [
-      ...prev.filter(
-        (item) =>
-          !(
-            selectedDepartmentIds.includes(item.departmentId) &&
-            item.menuId === menuId &&
-            item.roleId === roleId
-          ),
-      ),
-      ...newPermissions,
-    ];
+      setChangedPermissions((prev) => {
+        const updated = { ...prev };
 
-    setPermissions(updatePermission);
-    setChangedPermissions(updatePermission);
-    setMessage("");
-  };
+        selectedDepartments.forEach((dept) => {
+          const permission = {
+            departmentId: dept.id,
+            menuId,
+            roleId,
+            isAllowed,
+          };
 
-  // Save permissions
+          const key = getKey(permission);
+
+          const existing = savedPermissionMap.get(key);
+
+          const existingValue =
+            existing?.isAllowed === true || existing?.isAllowed === 1;
+
+          // Remove change if permission returns to original value
+          if (existing && existingValue === isAllowed) {
+            delete updated[key];
+          } else {
+            updated[key] = permission;
+          }
+        });
+
+        return updated;
+      });
+
+      setMessage("");
+    },
+    [departmentId, departments, savedPermissionMap],
+  );
+
+  // Save changed permissions
   const handleSave = async () => {
-    setBusy("save");
+    if (!hasChanges || busy) return;
+
+    setBusy("saving");
     setMessage("");
+
+    const changes = Object.values(changedPermissions);
+    const successful = [];
+    let failed = 0;
 
     try {
-      for (const permission of changedPermissions) {
-        await api.put("/permission/single", permission);
+      // Save in batches instead of sending unlimited requests at once
+      for (let i = 0; i < changes.length; i += 10) {
+        const batch = changes.slice(i, i + 10);
+
+        const results = await Promise.allSettled(
+          batch.map((item) => api.put("/permission/single", item)),
+        );
+
+        results.forEach((result, index) => {
+          if (
+            result.status === "fulfilled" &&
+            result.value.data.success !== false
+          ) {
+            successful.push(batch[index]);
+          } else {
+            failed++;
+          }
+        });
       }
 
-      setChangedPermissions([]);
-      setMessage("Permissions saved successfully");
-    } catch (error) {
-      console.log(error);
-      setMessage("Some permissions may not have saved. Please retry.");
+      // Update successfully saved permissions
+      setSavedPermissions((prev) => {
+        const map = new Map(prev.map((item) => [getKey(item), item]));
+
+        successful.forEach((item) => {
+          map.set(getKey(item), item);
+        });
+
+        return Array.from(map.values());
+      });
+
+      // Remove only successfully saved changes
+      setChangedPermissions((prev) => {
+        const updated = { ...prev };
+
+        successful.forEach((item) => {
+          delete updated[getKey(item)];
+        });
+
+        return updated;
+      });
+
+      setMessage(
+        failed
+          ? `${failed} permissions could not be saved. Please retry.`
+          : "Permissions saved successfully",
+      );
     } finally {
       setBusy("");
     }
   };
 
-  // Refresh after CRUD operations
-  const refreshAfterCrud = async (successMessage) => {
-    setMenuModal(null);
-    setBusy("menu");
-    setLoadedDepartmentId("");
+  // Expand or collapse individual menu
+  const toggleMenu = useCallback((id) => {
+    setCollapsedMenus((prev) =>
+      prev.includes(id)
+        ? prev.filter((menuId) => menuId !== id)
+        : [...prev, id],
+    );
+  }, []);
 
-    try {
-      await getMenus();
+  // Refresh menu tree after menu CRUD
+  const refreshMenus = useCallback(async () => {
+    const res = await api.get("/menu/tree");
 
-      setMessage(successMessage);
-    } catch (error) {
-      console.log(error);
-      setMessage("Menu changed successfully. Please reload the page.");
-    } finally {
-      setBusy("");
-    }
-  };
+    const updatedMenus = res.data.data;
 
-  // Add, Edit and Delete menu
-  const handleMenuAction = async (action, menu = null) => {
-    if (action === "add" || action === "edit") {
-      setMenuModal({ action, menu });
-      return;
-    }
+    setMenuTree(updatedMenus);
 
-    if (action === "delete") {
-      if (
-        !window.confirm(
-          `Are you sure you want to delete "${menu.name}"? Its submenus and permissions may also be affected.`,
-        )
-      ) {
+    setMenuId((prev) => {
+      if (!prev || prev === "all") return prev;
+
+      return updatedMenus.some((menu) => String(menu.id) === String(prev))
+        ? prev
+        : "all";
+    });
+  }, []);
+
+  // Add, edit and delete menu
+  const handleMenuAction = useCallback(
+    async (action, menu = null) => {
+      if (busy || hasChanges) return;
+
+      setMessage("");
+
+      if (action === "delete") {
+        const confirmed = window.confirm(
+          menu.children?.length
+            ? `Delete "${menu.name}" and its submenus?`
+            : `Delete "${menu.name}"?`,
+        );
+
+        if (!confirmed) return;
+
+        try {
+          setBusy("deleting");
+
+          await api.delete(`/menu/${menu.id}`);
+
+          // Collect deleted menu and child menu IDs
+          const deletedIds = new Set();
+
+          const collectIds = (item) => {
+            deletedIds.add(item.id);
+            item.children?.forEach(collectIds);
+          };
+
+          collectIds(menu);
+
+          // Remove deleted menu permissions from local state
+          setSavedPermissions((prev) =>
+            prev.filter((item) => !deletedIds.has(item.menuId)),
+          );
+
+          await refreshMenus();
+
+          setMessage("Menu deleted successfully");
+        } catch (error) {
+          console.error(error);
+          setMessage("Failed to delete or refresh menu");
+        } finally {
+          setBusy("");
+        }
+
         return;
       }
 
-      setBusy("menu");
+      setMenuModal({ action, menu });
+    },
+    [busy, hasChanges, refreshMenus],
+  );
 
-      try {
-        await api.delete(`/menu/${menu.id}`);
+  // After creating or updating menu
+  const handleMenuSaved = async () => {
+    setMenuModal(null);
 
-        await refreshAfterCrud("Menu deleted successfully");
-      } catch (error) {
-        setMessage(error.response?.data?.message || "Failed to delete menu");
-      } finally {
-        setBusy("");
-      }
+    try {
+      setBusy("loading");
+
+      await refreshMenus();
+
+      setMessage("Menu saved successfully");
+    } catch (error) {
+      setMessage("Menu saved, but failed to refresh menus");
+    } finally {
+      setBusy("");
     }
   };
 
   return (
-    <section className="menu-access-section">
+    <div className="menu-access-page">
       <div className="menu-access-card">
-        <h1 className="menu-access-title">Menu access</h1>
+        {/* Page heading */}
+        <div className="d-flex align-items-center justify-content-between mb-2">
+          <h2 className="mb-0">Menu access</h2>
 
-        <p className="menu-access-description">
+          <button
+            type="button"
+            className="btn admin-logout-btn d-flex align-items-center gap-2"
+            onClick={onLogout}
+          >
+            <LogOut size={16} />
+            Logout
+          </button>
+        </div>
+
+        <p className="text-secondary">
           Select a main menu and a department to configure role permissions.
         </p>
 
+        {/* Filters */}
         <MenuFilters
           mainMenus={menuTree}
           departments={departments}
           menuId={menuId}
           setMenuId={setMenuId}
           departmentId={departmentId}
-          setDepartmentId={handleDepartmentChange}
+          setDepartmentId={setDepartmentId}
           onSave={handleSave}
           onMenuAction={handleMenuAction}
           busy={busy}
-          hasChanges={changedPermissions.length > 0}
+          hasChanges={hasChanges}
         />
 
-        {message && (
-          <p className="save-message" role="status">
-            {message}
-          </p>
-        )}
+        {/* Status message */}
+        {message && <p className="mt-3 mb-2">{message}</p>}
 
-        {menuId ? (
-          <PermissionTable
-            key={menuId}
-            menus={menus}
-            roles={roles}
-            getPermissionValue={getPermissionValue}
-            disabled={!!busy || loadedDepartmentId !== departmentId}
-            onPermissionChange={handlePermissionChange}
-            onMenuAction={handleMenuAction}
-            menuActionsDisabled={!!busy || changedPermissions.length > 0}
-          />
-        ) : (
+        {/* Permission table */}
+        {busy === "loading" ? (
+          <div className="text-center py-5">
+            <div className="spinner-border spinner-border-sm me-2" />
+            Loading menu access...
+          </div>
+        ) : !menuId ? (
           <div className="empty-state">
             Select a main menu to see its submenus.
           </div>
+        ) : (
+          <PermissionTable
+            menus={filteredMenus}
+            roles={roles}
+            permissions={permissions}
+            departments={departments}
+            departmentId={departmentId}
+            disabled={!!busy}
+            busy={busy}
+            hasChanges={hasChanges}
+            collapsedMenus={collapsedMenus}
+            toggleMenu={toggleMenu}
+            onPermissionChange={handlePermissionChange}
+            onMenuAction={handleMenuAction}
+          />
+        )}
+
+        {/* Menu CRUD modal */}
+        {menuModal && (
+          <MenuModal
+            action={menuModal.action}
+            menu={menuModal.menu}
+            mainMenus={menuTree}
+            onClose={() => setMenuModal(null)}
+            onSaved={handleMenuSaved}
+          />
         )}
       </div>
-
-      {menuModal && (
-        <MenuModal
-          action={menuModal.action}
-          menu={menuModal.menu}
-          mainMenus={menuTree}
-          onClose={() => setMenuModal(null)}
-          onSaved={() => refreshAfterCrud("Menu saved successfully")}
-        />
-      )}
-    </section>
+    </div>
   );
 };
 
