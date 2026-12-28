@@ -2798,3 +2798,38 @@
 {"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:13:44.313Z"}
 {"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:14:37.681Z"}
 {"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:18:39.023Z"}
+{"level":"info","message":"Database connected","service":"user-service","timestamp":"2026-12-28T16:19:17.979Z"}
+{"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T16:19:17.995Z"}
+{"level":"info","message":"Server running on port 4000","service":"user-service","timestamp":"2026-12-28T16:19:17.999Z"}
+{"level":"info","message":"User registered successfully","service":"user-service","timestamp":"2026-12-28T16:19:48.816Z"}
+{"level":"info","message":"User logged in successfully","service":"user-service","timestamp":"2026-12-28T16:19:54.110Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.137Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.139Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.143Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.143Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.150Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.167Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.175Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.232Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.235Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.237Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.815Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.816Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:26.817Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.517Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.519Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.520Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.521Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.523Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.559Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.578Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.580Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.581Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:32.582Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:33.563Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:33.565Z"}
+{"level":"info","message":"Permission saved successfully","service":"user-service","timestamp":"2026-12-28T16:21:33.568Z"}
+{"level":"info","message":"User logged out successfully","service":"user-service","timestamp":"2026-12-28T16:21:41.541Z"}
+{"level":"info","message":"User registered successfully","service":"user-service","timestamp":"2026-12-28T16:21:51.018Z"}
+{"level":"info","message":"User logged in successfully","service":"user-service","timestamp":"2026-12-28T16:21:55.594Z"}
+{"level":"info","message":"User logged out successfully","service":"user-service","timestamp":"2026-12-28T16:22:48.219Z"}
