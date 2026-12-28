@@ -128,3 +128,8 @@
 {"level":"error","message":"Failed to start server: Access denied for user 'role_access_user'@'localhost' (using password: YES)","service":"user-service","timestamp":"2026-12-28T13:10:29.457Z"}
 {"level":"error","message":"Failed to start server: Access denied for user 'role_access_user'@'localhost' (using password: YES)","service":"user-service","timestamp":"2026-12-28T13:10:44.762Z"}
 {"level":"error","message":"Failed to start server: Unknown database 'madhyadesign'","service":"user-service","timestamp":"2026-12-28T13:12:44.369Z"}
+{"level":"error","message":"Failed to start server: connect ECONNREFUSED 127.0.0.1:3306","service":"user-service","timestamp":"2026-12-28T15:20:50.921Z"}
+{"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:10:42.021Z"}
+{"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:13:44.313Z"}
+{"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:14:37.681Z"}
+{"level":"error","message":"Failed to start server: Unknown database 'madhaydesign'","service":"user-service","timestamp":"2026-12-28T16:18:39.023Z"}
