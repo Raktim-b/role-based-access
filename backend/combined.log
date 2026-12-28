@@ -2758,3 +2758,16 @@
 {"level":"info","message":"Admin logged in successfully","service":"user-service","timestamp":"2026-12-28T07:20:52.470Z"}
 {"level":"info","message":"Admin logged out successfully","service":"user-service","timestamp":"2026-12-28T07:25:04.870Z"}
 {"level":"info","message":"Admin logged in successfully","service":"user-service","timestamp":"2026-12-28T07:25:07.213Z"}
+{"level":"info","message":"Database connected","service":"user-service","timestamp":"2026-12-28T08:51:55.439Z"}
+{"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T08:51:55.768Z"}
+{"level":"info","message":"Server running on port 6000","service":"user-service","timestamp":"2026-12-28T08:51:55.778Z"}
+{"level":"info","message":"Database connected","service":"user-service","timestamp":"2026-12-28T09:04:47.762Z"}
+{"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T09:04:47.818Z"}
+{"level":"info","message":"Server running on port 6000","service":"user-service","timestamp":"2026-12-28T09:04:47.827Z"}
+{"level":"info","message":"Database connected","service":"user-service","timestamp":"2026-12-28T09:06:41.741Z"}
+{"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T09:06:41.770Z"}
+{"level":"info","message":"Server running on port 6000","service":"user-service","timestamp":"2026-12-28T09:06:41.777Z"}
+{"level":"info","message":"Database connected","service":"user-service","timestamp":"2026-12-28T09:14:52.498Z"}
+{"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T09:14:52.530Z"}
+{"level":"info","message":"Server running on port 6000","service":"user-service","timestamp":"2026-12-28T09:14:52.539Z"}
+{"level":"info","message":"Admin logged in successfully","service":"user-service","timestamp":"2026-12-28T09:17:28.778Z"}
