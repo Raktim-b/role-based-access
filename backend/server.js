@@ -14,7 +14,10 @@ const app = express();
 app.use(
   cors({
     // origin: "https://access.mokhsh.com",
-    origin: "https://localhost:5173",
+    origin: [
+      "https://localhost:5173",
+      "https://role-based-access-nsxj.vercel.app",
+    ],
 
     credentials: true,
   }),
