@@ -13,7 +13,9 @@ require("./src/model");
 const app = express();
 app.use(
   cors({
-    origin: "https://access.mokhsh.com",
+    // origin: "https://access.mokhsh.com",
+    origin: "https://localhost:5173",
+
     credentials: true,
   }),
 );
@@ -34,7 +36,10 @@ const startServer = async () => {
     logger.info("Database synced");
 
     // Start server
-    app.listen(PORT, "127.0.0.1", () => {
+    // app.listen(PORT, "127.0.0.1", () => {
+    //   logger.info(`Server running on port ${PORT}`);
+    // });
+    app.listen(PORT, () => {
       logger.info(`Server running on port ${PORT}`);
     });
   } catch (err) {

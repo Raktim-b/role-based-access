@@ -110,15 +110,13 @@ const Login = ({ onLogin }) => {
           </button>
         </form>
 
-        {import.meta.env.DEV && (
-          <div className="auth-toggle">
-            {isRegister ? "Already have an account?" : "Don't have an account?"}
+        <div className="auth-toggle">
+          {isRegister ? "Already have an account?" : "Don't have an account?"}
 
-            <button type="button" onClick={toggleForm} disabled={busy}>
-              {isRegister ? "Login" : "Register"}
-            </button>
-          </div>
-        )}
+          <button type="button" onClick={toggleForm} disabled={busy}>
+            {isRegister ? "Login" : "Register"}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -1,5 +1,19 @@
 const { Sequelize } = require("sequelize");
-
+const mysql2 = require("mysql2");
+// const sequelize = new Sequelize(
+//   process.env.DB_NAME,
+//   process.env.DB_USER,
+//   process.env.DB_PASSWORD,
+//   {
+//     host: process.env.DB_HOST,
+//     port: Number(process.env.DB_PORT) || 3306,
+//     dialect: "mysql",
+//     dialectOptions: {
+//       socketPath: process.env.DB_SOCKET,
+//     },
+//     logging: false,
+//   },
+// );
 const sequelize = new Sequelize(
   process.env.DB_NAME,
   process.env.DB_USER,
@@ -8,11 +22,8 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT) || 3306,
     dialect: "mysql",
-    dialectOptions: {
-      socketPath: process.env.DB_SOCKET,
-    },
+    dialectModule: mysql2,
     logging: false,
-  }
+  },
 );
-
 module.exports = sequelize;
