@@ -2771,3 +2771,5 @@
 {"level":"info","message":"Database synced","service":"user-service","timestamp":"2026-12-28T09:14:52.530Z"}
 {"level":"info","message":"Server running on port 6000","service":"user-service","timestamp":"2026-12-28T09:14:52.539Z"}
 {"level":"info","message":"Admin logged in successfully","service":"user-service","timestamp":"2026-12-28T09:17:28.778Z"}
+{"level":"error","message":"Failed to start server: connect ENOENT /var/run/mysqld/mysqld.sock","service":"user-service","timestamp":"2026-12-28T12:07:12.749Z"}
+{"level":"error","message":"Failed to start server: connect ENOENT /var/run/mysqld/mysqld.sock","service":"user-service","timestamp":"2026-12-28T12:12:44.681Z"}
