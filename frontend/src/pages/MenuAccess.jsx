@@ -1,15 +1,17 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
-import { LogOut } from "lucide-react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { LogOut, UserRound } from "lucide-react";
 import MenuFilters from "../components/MenuFilters";
 import PermissionTable from "../components/PermissionTable";
 import MenuModal from "../components/modals/MenuModal";
 
 import api from "../service/api";
+import PermissionAuditModal from "../components/modals/PermissionAuditModal";
+import PermissionAuditHost from "../components/modals/PermissionAuditHost";
 
 // Unique permission key
 const getKey = (item) => `${item.departmentId}-${item.menuId}-${item.roleId}`;
 
-const MenuAccess = ({ onLogout }) => {
+const MenuAccess = ({ onLogout, username }) => {
   const [menuTree, setMenuTree] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -26,6 +28,8 @@ const MenuAccess = ({ onLogout }) => {
   const [busy, setBusy] = useState("loading");
   const [message, setMessage] = useState("");
 
+  const [latestAudits, setLatestAudits] = useState(null);
+  const [auditRefresh, setAuditRefresh] = useState(0);
   const hasChanges = Object.keys(changedPermissions).length > 0;
 
   // Load initial data
@@ -213,6 +217,7 @@ const MenuAccess = ({ onLogout }) => {
           ? `${failed} permissions could not be saved. Please retry.`
           : "Permissions saved successfully",
       );
+      setAuditRefresh((prev) => prev + 1);
     } finally {
       setBusy("");
     }
@@ -314,22 +319,72 @@ const MenuAccess = ({ onLogout }) => {
       setBusy("");
     }
   };
+  useEffect(() => {
+    if (!departmentId) return;
 
+    const controller = new AbortController();
+
+    const fetchLatestAudits = async () => {
+      try {
+        const res = await api.get("/permission/audit/latest", {
+          params: { departmentId },
+          signal: controller.signal,
+        });
+
+        if (!controller.signal.aborted) {
+          setLatestAudits({
+            departmentId,
+            map: new Map(
+              res.data.data
+                .filter((log) => log.username !== username)
+                .map((log) => [`${log.menuId}-${log.roleId}`, log]),
+            ),
+          });
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch latest permission history");
+        }
+      }
+    };
+
+    fetchLatestAudits();
+
+    return () => controller.abort();
+  }, [departmentId, auditRefresh]);
+  const auditRef = useRef(null);
+
+  const openAudit = useCallback(
+    (data) => {
+      auditRef.current?.open(data);
+    },
+    [departmentId, auditRefresh, username],
+  );
   return (
     <div className="menu-access-page">
       <div className="menu-access-card">
         {/* Page heading */}
-        <div className="d-flex align-items-center justify-content-between mb-2">
-          <h2 className="mb-0">Menu access</h2>
+        <div className="menu-access-header">
+          <h2>Menu access</h2>
 
-          <button
-            type="button"
-            className="btn admin-logout-btn d-flex align-items-center gap-2"
-            onClick={onLogout}
-          >
-            <LogOut size={16} />
-            Logout
-          </button>
+          <div className="d-flex align-items-center gap-3">
+            <div className="logged-in-user">
+              <div className="user-avatar">
+                <UserRound size={17} />
+              </div>
+
+              <span>{username}</span>
+            </div>
+
+            <button
+              type="button"
+              className="btn admin-logout-btn d-flex align-items-center gap-2"
+              onClick={onLogout}
+            >
+              <LogOut size={16} />
+              Logout
+            </button>
+          </div>
         </div>
 
         <p className="text-secondary">
@@ -377,8 +432,27 @@ const MenuAccess = ({ onLogout }) => {
             toggleMenu={toggleMenu}
             onPermissionChange={handlePermissionChange}
             onMenuAction={handleMenuAction}
+            onAudit={openAudit}
+            latestAuditMap={
+              latestAudits?.departmentId === departmentId
+                ? latestAudits.map
+                : null
+            }
+            onUsersChanged={refreshMenus}
           />
         )}
+
+        <PermissionAuditHost
+          ref={auditRef}
+          departmentId={departmentId}
+          departmentName={
+            departmentId === "all"
+              ? "All Departments"
+              : departments.find(
+                  (dept) => String(dept.id) === String(departmentId),
+                )?.name
+          }
+        />
 
         {/* Menu CRUD modal */}
         {menuModal && (

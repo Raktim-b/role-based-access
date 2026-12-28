@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { X, UserRound } from "lucide-react";
 import api from "../../service/api";
 
-const MenuUserModal = ({ menu, mode, onClose }) => {
+const MenuUserModal = ({ menu, mode, onClose, onUsersChanged }) => {
   const isAdd = mode === "add";
 
   const [name, setName] = useState("");
@@ -19,6 +19,7 @@ const MenuUserModal = ({ menu, mode, onClose }) => {
     const fetchUsers = async () => {
       try {
         const res = await api.get(`/menu-user/${menu.id}`);
+
         setUsers(res.data.data);
       } catch (error) {
         setError("Failed to fetch users");
@@ -41,19 +42,27 @@ const MenuUserModal = ({ menu, mode, onClose }) => {
 
     if (!name.trim()) return;
 
-    try {
-      setBusy(true);
-      setError("");
+    setBusy(true);
+    setError("");
 
+    try {
       await api.post(`/menu-user/${menu.id}`, {
         name: name.trim(),
       });
-
-      onClose();
     } catch (error) {
       setError(error.response?.data?.message || "Failed to add user");
-    } finally {
       setBusy(false);
+      return;
+    }
+
+    // Close modal after successfully adding user
+    onClose();
+
+    // Refresh menu tree
+    try {
+      await onUsersChanged?.();
+    } catch (error) {
+      console.error("User added, but failed to refresh menus", error);
     }
   };
 
@@ -64,6 +73,7 @@ const MenuUserModal = ({ menu, mode, onClose }) => {
       aria-labelledby="menu-user-title"
       onCancel={(e) => {
         e.preventDefault();
+
         if (!(isAdd && busy)) onClose();
       }}
     >
@@ -131,6 +141,7 @@ const MenuUserModal = ({ menu, mode, onClose }) => {
               users.map((user) => (
                 <div className="menu-user-item" key={user.id}>
                   <UserRound size={18} />
+
                   <span>{user.name}</span>
                 </div>
               ))

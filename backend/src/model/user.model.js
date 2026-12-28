@@ -1,5 +1,5 @@
 const { DataTypes } = require("sequelize");
-const sequelize = require("../config/database");
+const sequelize = require("../config/dbCon");
 
 const User = sequelize.define(
   "User",
@@ -9,13 +9,12 @@ const User = sequelize.define(
       primaryKey: true,
       autoIncrement: true,
     },
-
-    fname: {
+    username: {
       type: DataTypes.STRING,
       allowNull: false,
+      unique: true,
     },
-
-    lname: {
+    password: {
       type: DataTypes.STRING,
       allowNull: false,
     },

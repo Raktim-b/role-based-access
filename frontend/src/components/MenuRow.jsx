@@ -8,7 +8,9 @@ import {
   Trash2,
   UserPlus,
   Users,
+  History,
 } from "lucide-react";
+import LatestChangeIndicator from "./LatestChangeIndicator";
 
 const MenuRow = ({
   menu,
@@ -23,6 +25,8 @@ const MenuRow = ({
   onMenuAction,
   getPermissionValue,
   openUserModal,
+  onAudit,
+  latestAuditMap,
 }) => {
   const hasChildren = menu.children?.length > 0;
 
@@ -75,15 +79,17 @@ const MenuRow = ({
             </button>
 
             {/* View users */}
-            <button
-              type="button"
-              className="menu-user-action"
-              title="View users"
-              aria-label={`View users of ${menu.name}`}
-              onClick={() => openUserModal(menu, "list")}
-            >
-              <Users size={15} />
-            </button>
+            {menu.hasUsers && (
+              <button
+                type="button"
+                className="menu-user-action"
+                title="View users"
+                aria-label={`View users of ${menu.name}`}
+                onClick={() => openUserModal(menu, "list")}
+              >
+                <Users size={15} />
+              </button>
+            )}
 
             {/* Add child menu */}
             <button
@@ -131,27 +137,47 @@ const MenuRow = ({
             : value === "false"
               ? "bg-danger-subtle"
               : "bg-warning-subtle";
-
+        const latestChange = latestAuditMap?.get(`${menu.id}-${role.id}`);
         return (
           <td key={role.id}>
-            <select
-              className={`form-select form-select-sm ${bgClass}`}
-              disabled={disabled}
-              value={value}
-              onChange={(e) =>
-                onPermissionChange(menu.id, role.id, e.target.value === "true")
-              }
-              aria-label={`${menu.name} - ${role.name}`}
-            >
-              {value === "mixed" && (
-                <option value="mixed" disabled>
-                  Mixed
-                </option>
-              )}
+            <div className="permission-cell">
+              <select
+                className={`form-select form-select-sm permission-select-${value}`}
+                disabled={disabled}
+                value={value}
+                onChange={(e) =>
+                  onPermissionChange(
+                    menu.id,
+                    role.id,
+                    e.target.value === "true",
+                  )
+                }
+                aria-label={`${menu.name} - ${role.name}`}
+              >
+                {value === "mixed" && (
+                  <option value="mixed" disabled>
+                    Mixed
+                  </option>
+                )}
 
-              <option value="false">No</option>
-              <option value="true">Yes</option>
-            </select>
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+
+              {/* Latest change indicator */}
+              {latestChange && <LatestChangeIndicator log={latestChange} />}
+
+              {/* Complete permission history */}
+              <button
+                type="button"
+                className="permission-history-btn"
+                title="View permission history"
+                aria-label={`View history for ${menu.name} - ${role.name}`}
+                onClick={() => onAudit({ menu, role })}
+              >
+                <History size={15} />
+              </button>
+            </div>
           </td>
         );
       })}

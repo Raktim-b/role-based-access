@@ -1,10 +1,11 @@
 const jwt = require("jsonwebtoken");
+const User = require("../model/user.model");
 const httpStatusCode = require("../utils/httpStatusCode");
 const logger = require("../utils/logger");
 
-const requireAdmin = (req, res, next) => {
+const requireAdmin = async (req, res, next) => {
   try {
-    
+    res.set("Cache-Control", "no-store");
 
     const token = req.cookies?.adminToken;
 
@@ -19,26 +20,40 @@ const requireAdmin = (req, res, next) => {
       algorithms: ["HS256"],
     });
 
-    if (
-      decoded.type !== "access" ||
-      decoded.role !== "admin" ||
-      decoded.username !== process.env.ADMIN_USERNAME
-    ) {
+    if (decoded.type !== "access" || !Number.isInteger(decoded.id)) {
       return res.status(httpStatusCode.UNAUTHORIZED).json({
         success: false,
         message: "Invalid access token",
       });
     }
 
-    req.admin = decoded;
+    const user = await User.findByPk(decoded.id, {
+      attributes: ["id", "username"],
+    });
+
+    if (!user) {
+      return res.status(httpStatusCode.UNAUTHORIZED).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    req.admin = user;
 
     next();
   } catch (error) {
     logger.warn(error.message);
 
-    return res.status(httpStatusCode.UNAUTHORIZED).json({
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(httpStatusCode.UNAUTHORIZED).json({
+        success: false,
+        message: "Access token expired or invalid",
+      });
+    }
+
+    return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
       success: false,
-      message: "Access token expired or invalid",
+      message: "Authentication failed",
     });
   }
 };

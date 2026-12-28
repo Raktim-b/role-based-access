@@ -8,16 +8,21 @@ const api = axios.create({
 let refreshRequest = null;
 
 api.interceptors.response.use(
-  (res) => res,
+  (response) => response,
 
   async (error) => {
     const request = error.config;
 
-    const authRoutes = ["/auth/login", "/auth/refresh", "/auth/logout"];
+    const authRoutes = [
+      "/auth/login",
+      "/auth/register",
+      "/auth/refresh",
+      "/auth/logout",
+    ];
 
     if (
-      error.response?.status !== 401 ||
       !request ||
+      error.response?.status !== 401 ||
       authRoutes.includes(request.url)
     ) {
       throw error;
@@ -38,8 +43,9 @@ api.interceptors.response.use(
       }
 
       await refreshRequest;
-    } catch (error) {
+    } catch {
       window.dispatchEvent(new Event("admin:logout"));
+
       throw error;
     }
 

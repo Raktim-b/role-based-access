@@ -1,4 +1,5 @@
 const { Menu } = require("../model");
+const MenuUser = require("../model/menuUser.model");
 const logger = require("../utils/logger");
 const httpStatusCode = require("../utils/httpStatusCode");
 const buildMenuTree = require("../utils/menuTree");
@@ -86,6 +87,7 @@ class MenuController {
   }
 
   // Get Menu Hierarchy
+  // Get Menu Hierarchy
   async getMenuTree(req, res) {
     try {
       const { menuId } = req.query;
@@ -98,7 +100,24 @@ class MenuController {
         ],
       });
 
-      const menuTree = buildMenuTree(menus);
+      // Get menus that have assigned users
+      const assignedMenus = await MenuUser.findAll({
+        attributes: ["menuId"],
+        group: ["menuId"],
+        raw: true,
+      });
+
+      const userMenuIds = new Set(
+        assignedMenus.map((item) => String(item.menuId)),
+      );
+
+      // Add hasUsers property to each menu
+      const menusWithUsers = menus.map((menu) => ({
+        ...menu,
+        hasUsers: userMenuIds.has(String(menu.id)),
+      }));
+
+      const menuTree = buildMenuTree(menusWithUsers);
 
       const data = menuId
         ? menuTree.filter((menu) => menu.id === Number(menuId))

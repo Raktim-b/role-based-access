@@ -1,27 +1,44 @@
 const express = require("express");
 // const { rateLimit } = require("express-rate-limit");
-
 const authController = require("../controller/auth.controller");
 const { requireAdmin } = require("../middleware/auth.middleware");
-// const httpStatusCode = require("../utils/httpStatusCode");
+const validate = require("../middleware/validation.middleware");
+
+const {
+  registerSchema,
+  loginSchema,
+} = require("../validation/auth.validation");
 
 const authRouter = express.Router();
 
-
-
-// const loginLimiter = rateLimit({
+// const authLimiter = rateLimit({
 //   windowMs: 15 * 60 * 1000,
-//   limit: 10,
-//   skipSuccessfulRequests: true,
-//   statusCode: httpStatusCode.TOO_MANY_REQUESTS,
+//   max: 10,
 // });
 
-authRouter.post("/login", authController.login);
+// Register
+authRouter.post(
+  "/register",
+  //   authLimiter,
+  validate(registerSchema),
+  authController.register,
+);
 
+// Login
+authRouter.post(
+  "/login",
+  //   authLimiter,
+  validate(loginSchema),
+  authController.login,
+);
+
+// Refresh token
 authRouter.post("/refresh", authController.refresh);
 
+// Check authentication
 authRouter.get("/me", requireAdmin, authController.me);
 
+// Logout
 authRouter.post("/logout", authController.logout);
 
 module.exports = authRouter;

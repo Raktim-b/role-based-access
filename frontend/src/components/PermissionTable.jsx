@@ -15,6 +15,9 @@ const PermissionTable = ({
   toggleMenu,
   onPermissionChange,
   onMenuAction,
+  onAudit = { onAudit },
+  latestAuditMap,
+  onUsersChanged,
 }) => {
   const [userModal, setUserModal] = useState(null);
 
@@ -144,6 +147,8 @@ const PermissionTable = ({
                 onPermissionChange={onPermissionChange}
                 getPermissionValue={getPermissionValue}
                 openUserModal={openUserModal}
+                onAudit={onAudit}
+                latestAuditMap={latestAuditMap}
               />
             ))}
           </tbody>
@@ -155,6 +160,7 @@ const PermissionTable = ({
           menu={userModal.menu}
           mode={userModal.mode}
           onClose={closeUserModal}
+          onUsersChanged={onUsersChanged}
         />
       )}
     </>

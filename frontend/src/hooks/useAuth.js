@@ -2,33 +2,37 @@ import { useState, useEffect } from "react";
 import api from "../service/api";
 
 const useAuth = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(null);
+  const [user, setUser] = useState(undefined);
 
   useEffect(() => {
-    const sessionExpired = () => setIsLoggedIn(false);
+    const sessionExpired = () => setUser(null);
 
     window.addEventListener("admin:logout", sessionExpired);
 
     api
       .get("/auth/me")
-      .then(() => setIsLoggedIn(true))
+      .then((res) => setUser(res.data.data))
       .catch(sessionExpired);
 
-    return () => window.removeEventListener("admin:logout", sessionExpired);
+    return () => {
+      window.removeEventListener("admin:logout", sessionExpired);
+    };
   }, []);
 
   const logout = async () => {
     try {
       await api.post("/auth/logout");
-      setIsLoggedIn(false);
+
+      setUser(null);
     } catch {
       alert("Logout failed. Please try again.");
     }
   };
 
   return {
-    isLoggedIn,
-    login: () => setIsLoggedIn(true),
+    user,
+    isLoggedIn: user === undefined ? null : Boolean(user),
+    login: (data) => setUser(data),
     logout,
   };
 };
