@@ -455,6 +455,54 @@ select {
 
 .menu-user-close:hover {
   color: #dc3545;
+} /* Edit and delete icons */
+.menu-user-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.menu-user-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  padding: 6px;
+ 
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+/* Edit hover */
+.menu-user-action:hover {
+  background: #e2e8f0;
+  color: #142744;
+}
+
+/* Delete hover */
+.menu-user-action.text-danger:hover {
+  background: #fee2e2;
+}
+
+/* Save hover */
+.menu-user-action.text-success:hover {
+  background: #dcfce7;
+}
+
+/* Edit input and buttons */
+.menu-user-edit-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-user-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Modal body */

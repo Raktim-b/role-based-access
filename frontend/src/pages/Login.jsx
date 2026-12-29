@@ -90,7 +90,7 @@ const Login = ({ onLogin }) => {
                 className="form-control password-input"
                 placeholder="Enter password"
                 autoComplete={isRegister ? "new-password" : "current-password"}
-                minLength={isRegister ? 8 : undefined}
+                // minLength={isRegister ? 8 : undefined}
                 required
               />
 
