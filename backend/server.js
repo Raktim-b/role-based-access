@@ -13,8 +13,8 @@ require("./src/model");
 const app = express();
 app.use(
   cors({
-    // origin: "https://access.mokhsh.com",
-    origin: "https://localhost:5173",
+     origin: "https://access.mokhsh.com",
+    //origin: "https://localhost:5173",
 
     credentials: true,
   }),
