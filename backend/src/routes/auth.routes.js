@@ -4,10 +4,7 @@ const authController = require("../controller/auth.controller");
 const { requireAdmin } = require("../middleware/auth.middleware");
 const validate = require("../middleware/validation.middleware");
 
-const {
-  registerSchema,
-  loginSchema,
-} = require("../validation/auth.validation");
+const { loginSchema } = require("../validation/auth.validation");
 
 const authRouter = express.Router();
 
@@ -17,12 +14,12 @@ const authRouter = express.Router();
 // });
 
 // Register
-authRouter.post(
-  "/register",
-  //   authLimiter,
-  validate(registerSchema),
-  authController.register,
-);
+// authRouter.post(
+//   "/register",
+//   //   authLimiter,
+//   validate(registerSchema),
+//   authController.register,
+// );
 
 // Login
 authRouter.post(

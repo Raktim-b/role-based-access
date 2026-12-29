@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import SearchableSelect from "./SearchableSelect";
 
 const MenuFilters = ({
   mainMenus,
@@ -12,45 +13,53 @@ const MenuFilters = ({
   busy,
   hasChanges,
 }) => {
+  const menuOptions = [
+    { value: "all", label: "All main menus" },
+
+    ...mainMenus.map((menu) => ({
+      value: String(menu.id),
+      label: menu.name,
+    })),
+  ];
+
+  const departmentOptions = [
+    { value: "all", label: "All Department" },
+
+    ...departments.map((department) => ({
+      value: String(department.id),
+      label: department.name,
+    })),
+  ];
   return (
     <div className="d-flex flex-wrap align-items-end gap-3 mb-3">
       <div className="filter-item">
-        <label className="form-label">Main menu</label>
+        <label className="form-label" htmlFor="main-menu">
+          Main menu
+        </label>
 
-        <select
-          className="form-select custom-form-select"
+        <SearchableSelect
+          id="main-menu"
+          options={menuOptions}
           value={menuId}
+          onChange={setMenuId}
+          placeholder="Search menu..."
           disabled={!!busy}
-          onChange={(e) => setMenuId(e.target.value)}
-        >
-          <option value="">Select main menu</option>
-          <option value="all">All main menus</option>
-
-          {mainMenus.map((menu) => (
-            <option key={menu.id} value={menu.id}>
-              {menu.name}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <div className="filter-item">
-        <label className="form-label">Department</label>
+        <label className="form-label" htmlFor="department">
+          Department
+        </label>
 
-        <select
-          className="form-select custom-form-select"
+        <SearchableSelect
+          id="department"
+          options={departmentOptions}
           value={departmentId}
+          onChange={setDepartmentId}
+          placeholder="Search department..."
           disabled={!!busy}
-          onChange={(e) => setDepartmentId(e.target.value)}
-        >
-          <option value="all">All Department</option>
-
-          {departments.map((dept) => (
-            <option key={dept.id} value={dept.id}>
-              {dept.name}
-            </option>
-          ))}
-        </select>
+        />
       </div>
 
       <button

@@ -108,7 +108,265 @@ select {
   border-radius: 5px;
   border-color: #bac5d1;
 }
+/* Dropdown control */
 
+.custom-search-select .search-filter__control {
+  position: relative;
+  min-height: 39px;
+  border: 1px solid #bac5d1;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.custom-search-select .search-filter__control--is-focused {
+  border-color: #42688c;
+  box-shadow: none;
+}
+
+.custom-search-select .search-filter__value-container {
+  position: static;
+  display: flex;
+  overflow: visible;
+  min-width: 0;
+}
+
+/* Selected value */
+
+.search-select-value {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Hide search field when dropdown is closed */
+
+.dropdown-search-field {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  top: 0;
+  left: 8px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Search field inside opened dropdown */
+
+.dropdown-search-field.is-open {
+  top: calc(100% + 16px);
+  left: 8px;
+  right: 8px;
+  width: auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #bac5d1;
+  border-radius: 5px;
+  color: #64748b;
+  opacity: 1;
+  overflow: visible;
+  pointer-events: auto;
+  z-index: 101;
+}
+
+.dropdown-search-field.is-open:focus-within {
+  border-color: #42688c;
+}
+
+.dropdown-search-field .search-filter__input-container {
+  display: block !important;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* Dropdown panel */
+
+.custom-search-select .search-filter__menu {
+  z-index: 100;
+  padding-top: 50px;
+  border: 1px solid #dbe1e8;
+  border-radius: 6px;
+  box-shadow: 0 5px 18px rgba(32, 55, 93, 0.12);
+}
+
+/* Options */
+
+.custom-search-select .search-filter__option {
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.custom-search-select .search-filter__option--is-focused {
+  background-color: #e8eef5;
+}
+
+.custom-search-select .search-filter__option--is-selected {
+  background-color: #20375d;
+  color: #ffffff;
+}
+
+.search-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.search-select-option svg {
+  flex-shrink: 0;
+} /* Dropdown control */
+
+.custom-search-select .search-filter__control {
+  position: relative;
+  min-height: 39px;
+  border: 1px solid #bac5d1;
+  border-radius: 5px;
+  font-size: 14px;
+}
+
+.custom-search-select .search-filter__control--is-focused {
+  border-color: #42688c;
+  box-shadow: none;
+}
+
+.custom-search-select .search-filter__value-container {
+  position: static;
+  display: flex;
+  overflow: visible;
+  min-width: 0;
+}
+
+/* Selected value */
+
+.search-select-value {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Hide search field when dropdown is closed */
+
+.dropdown-search-field {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  top: 0;
+  left: 8px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Search field inside opened dropdown */
+
+.dropdown-search-field.is-open {
+  top: calc(100% + 16px);
+  left: 8px;
+  right: 8px;
+  width: auto;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #bac5d1;
+  border-radius: 5px;
+  color: #64748b;
+  opacity: 1;
+  overflow: visible;
+  pointer-events: auto;
+  z-index: 101;
+}
+
+.dropdown-search-field.is-open:focus-within {
+  border-color: #42688c;
+}
+
+.dropdown-search-field .search-filter__input-container {
+  display: block !important;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 13px;
+}
+
+/* Dropdown panel */
+
+.custom-search-select .search-filter__menu {
+  z-index: 100;
+  padding-top: 50px;
+  border: 1px solid #dbe1e8;
+  border-radius: 6px;
+  box-shadow: 0 5px 18px rgba(32, 55, 93, 0.12);
+}
+
+/* Options */
+
+.custom-search-select .search-filter__option {
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.custom-search-select .search-filter__option--is-focused {
+  background-color: #e8eef5;
+}
+
+.custom-search-select .search-filter__option--is-selected {
+  background-color: #20375d;
+  color: #ffffff;
+}
+
+.search-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.search-select-option svg {
+  flex-shrink: 0;
+}
+.dropdown-search-field .search-filter__input-container {
+  display: flex !important;
+  align-items: center;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.dropdown-search-field input {
+  width: 100% !important;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  padding: 0 !important;
+  font-size: 13px;
+}
+
+/* Remove React Select's automatic input sizing */
+.dropdown-search-field .search-filter__input-container::after {
+  display: none;
+}
+
+.dropdown-search-field svg {
+  flex-shrink: 0;
+}
 .filter-item .form-select:focus {
   border-color: #42688c;
   box-shadow: 0 0 0 2px #42688c20;
@@ -234,9 +492,10 @@ select {
 .permission-table td:first-child {
   position: sticky;
   left: 0;
-  /* width: 300px; */
-  min-width: 200px;
-  /* max-width: 340px; */
+  width: 300px;
+  min-width: 300px;
+  max-width: 300px;
+  box-sizing: border-box;
   z-index: 1;
 }
 
@@ -245,7 +504,14 @@ select {
   background-color: #203864;
   color: #ffffff;
 }
-
+.menu-name {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Parent Menu Row */
 
 .permission-table .parent-row td {
@@ -326,10 +592,18 @@ select {
   background-color: #7b8794;
 }
 /* Menu action buttons */
+.menu-label-wrapper {
+  flex: 1;
+  min-width: 0;
+}
 
+.menu-label-wrapper .expand-btn {
+  flex-shrink: 0;
+}
 .menu-actions {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   gap: 8px;
 }
 
@@ -470,7 +744,7 @@ select {
   border: none;
   border-radius: 5px;
   padding: 6px;
- 
+
   cursor: pointer;
   transition: background 0.2s ease;
 }
