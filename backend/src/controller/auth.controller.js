@@ -86,6 +86,27 @@ class AuthController {
       });
     }
   }
+  async getUsers(req, res) {
+    try {
+      const users = await User.findAll({
+        attributes: ["id", "username"],
+        order: [["username", "ASC"]],
+      });
+
+      return res.status(httpStatusCode.OK).json({
+        success: true,
+        message: "Registered users fetched successfully",
+        data: users,
+      });
+    } catch (error) {
+      logger.error(error.message);
+
+      return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: "Failed to fetch registered users",
+      });
+    }
+  }
 
   // User login
   async login(req, res) {

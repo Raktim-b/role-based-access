@@ -352,23 +352,37 @@ class MenuUserController {
     }
   }
   // Get latest menu user audit
+  // Get latest menu-user changes user-wise
   async getLatestAudit(req, res) {
     try {
+      const { actorId } = req.query;
+
+      if (actorId !== undefined && !isValidId(actorId)) {
+        return res.status(httpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid user filter",
+        });
+      }
+
+      const filter = actorId !== undefined ? "WHERE actorId = :actorId" : "";
+
       const logs = await sequelize.query(
         `
-        SELECT *
-        FROM (
-          SELECT *,
-            ROW_NUMBER() OVER (
-              PARTITION BY menuId
-              ORDER BY createdAt DESC, id DESC
-            ) AS rowNum
-          FROM menu_user_audits
-        ) latest
-        WHERE rowNum = 1
-        ORDER BY createdAt DESC, id DESC
-        `,
+      SELECT *
+      FROM (
+        SELECT *,
+          ROW_NUMBER() OVER (
+            PARTITION BY menuId
+            ORDER BY createdAt DESC, id DESC
+          ) AS rowNum
+        FROM menu_user_audits
+        ${filter}
+      ) latest
+      WHERE rowNum = 1
+      ORDER BY createdAt DESC, id DESC
+      `,
         {
+          replacements: actorId !== undefined ? { actorId } : {},
           type: QueryTypes.SELECT,
         },
       );
@@ -379,7 +393,7 @@ class MenuUserController {
         data: logs.map(({ rowNum, ...log }) => log),
       });
     } catch (error) {
-      logger.error(`Failed to fetch latest user history: ${error.message}`);
+      logger.error(error.message);
 
       return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
         success: false,

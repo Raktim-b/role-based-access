@@ -28,7 +28,8 @@ authRouter.post(
   validate(loginSchema),
   authController.login,
 );
-
+// Get all users
+authRouter.get("/users", requireAdmin, authController.getUsers);
 // Refresh token
 authRouter.post("/refresh", authController.refresh);
 

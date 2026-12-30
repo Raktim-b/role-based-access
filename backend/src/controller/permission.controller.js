@@ -78,7 +78,14 @@ class PermissionController {
           }
 
           // Update permission
-          await currentPermission.update({ isAllowed }, { transaction });
+          await currentPermission.update(
+            {
+              isAllowed,
+              isDone: false,
+              revision: currentPermission.revision + 1,
+            },
+            { transaction },
+          );
 
           // Save audit history
           await PermissionAudit.create(
@@ -201,19 +208,39 @@ class PermissionController {
       });
     }
   }
+  // Get latest permission changes user-wise
   async getLatestAudit(req, res) {
     try {
-      const { departmentId } = req.query;
+      const { departmentId, actorId } = req.query;
 
-      if (departmentId !== "all" && !isValidId(departmentId)) {
+      if (
+        (departmentId !== "all" && !isValidId(departmentId)) ||
+        (actorId !== undefined && !isValidId(actorId))
+      ) {
         return res.status(httpStatusCode.BAD_REQUEST).json({
           success: false,
-          message: "Please select a valid department",
+          message: "Invalid audit filters",
         });
       }
 
-      const filter =
-        departmentId === "all" ? "" : "WHERE departmentId = :departmentId";
+      const conditions = [];
+      const replacements = {};
+
+      // Department filter
+      if (departmentId !== "all") {
+        conditions.push("departmentId = :departmentId");
+        replacements.departmentId = departmentId;
+      }
+
+      // Registered user filter
+      if (actorId !== undefined) {
+        conditions.push("userId = :actorId");
+        replacements.actorId = actorId;
+      }
+
+      const filter = conditions.length
+        ? `WHERE ${conditions.join(" AND ")}`
+        : "";
 
       const logs = await sequelize.query(
         `
@@ -231,8 +258,7 @@ class PermissionController {
       ORDER BY createdAt DESC, id DESC
       `,
         {
-          replacements: departmentId === "all" ? {} : { departmentId },
-
+          replacements,
           type: QueryTypes.SELECT,
         },
       );
@@ -240,7 +266,7 @@ class PermissionController {
       return res.status(httpStatusCode.OK).json({
         success: true,
         message: "Latest permission history fetched successfully",
-        data: logs.map((log) => ({
+        data: logs.map(({ rowNum, ...log }) => ({
           ...log,
           oldValue: Boolean(Number(log.oldValue)),
           newValue: Boolean(Number(log.newValue)),
@@ -252,6 +278,88 @@ class PermissionController {
       return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
         success: false,
         message: "Failed to fetch latest permission history",
+      });
+    }
+  } // Update permission implementation status
+  async updateDoneStatus(req, res) {
+    try {
+      const { departmentId, roleId, menuId, isDone, revision } = req.body || {};
+
+      if (
+        ![departmentId, roleId, menuId].every(isValidId) ||
+        typeof isDone !== "boolean" ||
+        !Number.isInteger(revision) ||
+        revision < 0
+      ) {
+        return res.status(httpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid permission status details",
+        });
+      }
+
+      const result = await sequelize.transaction(async (transaction) => {
+        const permission = await Permission.findOne({
+          where: {
+            departmentId,
+            roleId,
+            menuId,
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!permission) {
+          return {
+            notFound: true,
+          };
+        }
+
+        // Prevent completing an outdated permission
+        if (permission.revision !== revision) {
+          return {
+            conflict: true,
+            permission,
+          };
+        }
+
+        await permission.update({ isDone }, { transaction });
+
+        return { permission };
+      });
+
+      if (result.notFound) {
+        return res.status(httpStatusCode.NOT_FOUND).json({
+          success: false,
+          message: "Permission not found",
+        });
+      }
+
+      if (result.conflict) {
+        return res.status(httpStatusCode.CONFLICT).json({
+          success: false,
+          message:
+            "Permission has changed. Review the latest permission before marking it as done.",
+          data: result.permission,
+        });
+      }
+
+      logger.info(
+        isDone ? "Permission marked as done" : "Permission marked as pending",
+      );
+
+      return res.status(httpStatusCode.OK).json({
+        success: true,
+        message: isDone
+          ? "Permission marked as done"
+          : "Permission marked as pending",
+        data: result.permission,
+      });
+    } catch (error) {
+      logger.error(error.message);
+
+      return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: "Failed to update permission implementation status",
       });
     }
   }

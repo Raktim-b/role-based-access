@@ -102,7 +102,8 @@ select {
   margin-bottom: 5px;
 }
 .form-select {
-  padding: 0.375rem 1.25rem 0.375rem 0.75rem !important;
+  padding: 0.375rem 0.1rem 0.375rem 0.3rem !important;
+  font-size: 12px !important;
 }
 
 .filter-item .form-select {
@@ -1055,6 +1056,19 @@ select {
   color: #fff;
   cursor: pointer;
   transition: 0.2s ease;
+} /* History icon on dark blue parent rows */
+.parent-row .permission-history-btn {
+  color: #ffffff;
+}
+
+/* History icon on yellow group rows */
+.group-row .permission-history-btn {
+  color: #20375d;
+}
+
+/* History icon on white child rows */
+.menu-row .permission-history-btn {
+  color: #20375d;
 }
 
 .permission-history-btn:hover {
@@ -1309,16 +1323,70 @@ select {
   animation: radar-pulse 2s ease-out infinite;
 }
 
-/* Smooth blinking */
+/* Permission changed from No to Yes */
+.permission-audit-allowed {
+  --audit-highlight: #b6e7ca;
+  animation: permission-audit-blink 1.8s ease-in-out infinite;
+}
 
-@keyframes dot-blink {
-  0%,
-  100% {
-    opacity: 1;
+/* Permission changed from Yes to No */
+.permission-audit-denied {
+  --audit-highlight: #f4b4bd;
+  animation: permission-audit-blink 1.8s ease-in-out infinite;
+}
+
+/* Darker blinking colors for parent rows */
+.parent-row .permission-audit-allowed {
+  --audit-highlight: #287454;
+}
+
+.parent-row .permission-audit-denied {
+  --audit-highlight: #a03c4c;
+}
+.permission-eye-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #20375d;
+  cursor: pointer;
+}
+
+.parent-row .permission-eye-btn {
+  color: #ffffff;
+}
+
+.group-row .permission-eye-btn,
+.menu-row .permission-eye-btn {
+  color: #20375d;
+}
+
+.latest-change-popover .popover-body {
+  white-space: pre-line;
+}
+/* Background blinking */
+@keyframes permission-audit-blink {
+  50% {
+    background-color: var(--audit-highlight);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .permission-audit-allowed,
+  .permission-audit-denied {
+    animation: none;
+    background-color: var(--audit-highlight);
   }
 
-  50% {
-    opacity: 0.6;
+  .permission-pending-cell::after {
+    animation: none;
+    opacity: 1;
   }
 }
 
@@ -1501,7 +1569,13 @@ select {
 .user-list-audit-btn {
   position: relative;
 }
+.audit-empty-cell {
+  background-color: inherit;
+}
 
+.permission-cell select:disabled {
+  cursor: not-allowed;
+}
 /* Permanent highlighted ring */
 .user-list-audit-btn.has-user-audit::before {
   content: "";
@@ -1588,7 +1662,65 @@ select {
 .change-no {
   color: #b33a48;
 }
+/* Permission implementation checkbox */
 
+.permission-done-wrapper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.permission-done-check {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #198754;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.permission-done-check:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.permission-done-check:focus-visible {
+  outline: 2px solid #198754;
+  outline-offset: 3px;
+} /* Pending permission implementation */
+
+.permission-pending-cell {
+  position: relative;
+}
+
+.permission-pending-cell::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 2px solid #f97316;
+  background-color: rgba(249, 115, 22, 0.12);
+  pointer-events: none;
+  animation: permission-pending-blink 1.5s ease-in-out infinite;
+}
+
+@keyframes permission-pending-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .permission-pending-cell::after {
+    animation: none;
+    opacity: 1;
+  }
+}
 /* Department and timestamp */
 
 .latest-change-meta {
@@ -1629,7 +1761,26 @@ select {
   background-color: #edf1f6;
   border-bottom: 1px solid #dce3eb;
 }
+.role-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 
+.role-pending-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 50px;
+  background-color: #f97316;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
 /* Modal body */
 
 .audit-modal-body {

@@ -30,14 +30,19 @@ const MenuRow = ({
   latestAuditMap,
   latestUserAuditMap,
   onUserAudit,
+  isAuditMode = false,
+  getDoneState,
+  onDoneChange,
 }) => {
   const hasChildren = menu.children?.length > 0;
 
-  const actionsDisabled = !!busy || hasChanges;
+  const actionsDisabled = !!busy || hasChanges || isAuditMode;
+
+  const latestUserAudit = latestUserAuditMap?.get(String(menu.id));
 
   const rowClass =
     level === 0 ? "parent-row" : level === 1 ? "group-row" : "menu-row";
-  const latestUserAudit = latestUserAuditMap?.get(String(menu.id));
+
   return (
     <tr className={rowClass}>
       {/* Menu column */}
@@ -72,90 +77,124 @@ const MenuRow = ({
           {/* Menu actions */}
           <div className="d-flex align-items-center gap-1 flex-shrink-0">
             {/* Add user */}
-            <button
-              type="button"
-              className="menu-user-action"
-              title="Add user"
-              aria-label={`Add user to ${menu.name}`}
-              onClick={() => openUserModal(menu, "add")}
-              disabled={!!busy}
-            >
-              <UserPlus size={15} />
-            </button>
+            {!isAuditMode && (
+              <button
+                type="button"
+                className="menu-user-action"
+                title="Add user"
+                aria-label={`Add user to ${menu.name}`}
+                onClick={() => openUserModal(menu, "add")}
+                disabled={!!busy}
+              >
+                <UserPlus size={15} />
+              </button>
+            )}
 
-            {/* View users with audit ring */}
-            {(menu.hasUsers || latestUserAudit) && (
+            {/* View users and latest user change */}
+            {(isAuditMode
+              ? !!latestUserAudit
+              : menu.hasUsers || latestUserAudit) && (
               <MenuUserAuditIndicator
                 log={latestUserAudit}
                 menuName={menu.name}
-                onClick={() => openUserModal(menu, "list")}
+                onClick={() =>
+                  isAuditMode ? onUserAudit(menu) : openUserModal(menu, "list")
+                }
               />
             )}
 
-            {/* Complete user audit history */}
-            <button
-              type="button"
-              className="menu-user-action"
-              title="View user assignment history"
-              aria-label={`View user history of ${menu.name}`}
-              onClick={() => onUserAudit(menu)}
-            >
-              <History size={15} />
-            </button>
+            {/* User audit history */}
+            {(!isAuditMode || latestUserAudit) && (
+              <button
+                type="button"
+                className="menu-user-action"
+                title="View user history"
+                aria-label={`View user history for ${menu.name}`}
+                onClick={() => onUserAudit(menu)}
+              >
+                <History size={15} />
+              </button>
+            )}
 
-            {/* Add child menu */}
-            <button
-              type="button"
-              className="menu-user-action"
-              title="Add child menu"
-              onClick={() => onMenuAction("add", menu)}
-              disabled={actionsDisabled}
-            >
-              <Plus size={14} />
-            </button>
+            {/* Menu CRUD actions */}
+            {!isAuditMode && (
+              <>
+                <button
+                  type="button"
+                  className="menu-user-action"
+                  title="Add child menu"
+                  onClick={() => onMenuAction("add", menu)}
+                  disabled={actionsDisabled}
+                >
+                  <Plus size={14} />
+                </button>
 
-            {/* Edit menu */}
-            <button
-              type="button"
-              className="menu-user-action"
-              title="Edit menu"
-              onClick={() => onMenuAction("edit", menu)}
-              disabled={actionsDisabled}
-            >
-              <Pencil size={14} />
-            </button>
+                <button
+                  type="button"
+                  className="menu-user-action"
+                  title="Edit menu"
+                  onClick={() => onMenuAction("edit", menu)}
+                  disabled={actionsDisabled}
+                >
+                  <Pencil size={14} />
+                </button>
 
-            {/* Delete menu */}
-            <button
-              type="button"
-              className="menu-user-action text-danger"
-              title="Delete menu"
-              onClick={() => onMenuAction("delete", menu)}
-              disabled={actionsDisabled}
-            >
-              <Trash2 size={14} />
-            </button>
+                <button
+                  type="button"
+                  className="menu-user-action text-danger"
+                  title="Delete menu"
+                  onClick={() => onMenuAction("delete", menu)}
+                  disabled={actionsDisabled}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </>
+            )}
           </div>
         </div>
       </td>
 
       {/* Role permission columns */}
       {roles.map((role) => {
-        const value = getPermissionValue(menu.id, role.id);
-
-        const bgClass =
-          value === "true"
-            ? "bg-success-subtle"
-            : value === "false"
-              ? "bg-danger-subtle"
-              : "bg-warning-subtle";
         const latestChange = latestAuditMap?.get(`${menu.id}-${role.id}`);
+
+        // Hide unrelated fields in audit mode
+        if (isAuditMode && !latestChange) {
+          return <td key={role.id} className="audit-empty-cell" />;
+        }
+
+        const value =
+          isAuditMode && latestChangex
+            ? String(latestChange.newValue)
+            : getPermissionValue(menu.id, role.id);
+        const doneState = getDoneState(menu.id, role.id);
+
+        // Existing orange border animation
+        const isPending = !isAuditMode && doneState.hasPendingChange;
+
+        // Latest audit visibility
+        const showLatestChange =
+          latestChange && (isAuditMode || !doneState.checked);
+
+        // Red or green background animation
+        const auditClass = showLatestChange
+          ? latestChange.newValue
+            ? "permission-audit-allowed"
+            : "permission-audit-denied"
+          : "";
+
         return (
-          <td key={role.id}>
+          <td
+            key={role.id}
+            className={[isPending ? "permission-pending-cell" : "", auditClass]
+              .filter(Boolean)
+              .join(" ")}
+          >
             <div className="permission-cell">
+              {/* Permission dropdown */}
               <select
                 className={`form-select form-select-sm permission-select-${value}`}
-                disabled={disabled}
+                disabled={disabled || isAuditMode}
                 value={value}
                 onChange={(e) =>
                   onPermissionChange(
@@ -176,10 +215,10 @@ const MenuRow = ({
                 <option value="true">Yes</option>
               </select>
 
-              {/* Latest change indicator */}
-              {latestChange && <LatestChangeIndicator log={latestChange} />}
+              {/* Latest permission change */}
+              {showLatestChange && <LatestChangeIndicator log={latestChange} />}
 
-              {/* Complete permission history */}
+              {/* Permission history */}
               <button
                 type="button"
                 className="permission-history-btn"
@@ -189,6 +228,45 @@ const MenuRow = ({
               >
                 <History size={15} />
               </button>
+
+              {/* Implementation done checkbox */}
+
+              {!isAuditMode && (
+                <span
+                  className="permission-done-wrapper"
+                  title={
+                    hasChanges
+                      ? "Save access before updating done status"
+                      : !doneState.canUpdate
+                        ? "Save all applicable permissions first"
+                        : doneState.isAllDepartments
+                          ? doneState.checked
+                            ? "Mark all departments as pending"
+                            : "Mark all departments as done"
+                          : doneState.checked
+                            ? "Implementation completed"
+                            : "Mark implementation as done"
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    className="permission-done-check"
+                    checked={doneState.checked}
+                    ref={(element) => {
+                      if (element) {
+                        element.indeterminate = doneState.mixed;
+                      }
+                    }}
+                    disabled={
+                      disabled || !!busy || hasChanges || !doneState.canUpdate
+                    }
+                    aria-label={`Implementation done for ${menu.name} - ${role.name}`}
+                    onChange={(e) =>
+                      onDoneChange(menu.id, role.id, e.target.checked)
+                    }
+                  />
+                </span>
+              )}
             </div>
           </td>
         );

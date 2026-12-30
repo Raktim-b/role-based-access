@@ -20,6 +20,9 @@ const PermissionTable = ({
   onUsersChanged,
   latestUserAuditMap,
   onUserAudit,
+  isAuditMode,
+  getDoneState,
+  onDoneChange,
 }) => {
   const [userModal, setUserModal] = useState(null);
 
@@ -118,7 +121,36 @@ const PermissionTable = ({
   const closeUserModal = useCallback(() => {
     setUserModal(null);
   }, []);
+  const pendingRoleCounts = useMemo(() => {
+    const counts = {};
 
+    if (isAuditMode) return counts;
+
+    roles.forEach((role) => {
+      counts[role.id] = 0;
+    });
+
+    const countPending = (menuList) => {
+      menuList.forEach((menu) => {
+        roles.forEach((role) => {
+          const doneState = getDoneState(menu.id, role.id);
+
+          if (doneState.hasPendingChange) {
+            counts[role.id]++;
+          }
+        });
+
+        // Include all nested menus
+        if (menu.children?.length) {
+          countPending(menu.children);
+        }
+      });
+    };
+
+    countPending(menus);
+
+    return counts;
+  }, [menus, roles, getDoneState, isAuditMode]);
   return (
     <>
       <div className="permission-table-wrapper">
@@ -128,7 +160,20 @@ const PermissionTable = ({
               <th>Submenu</th>
 
               {roles.map((role) => (
-                <th key={role.id}>{role.name}</th>
+                <th key={role.id}>
+                  <div className="role-header">
+                    <span>{role.name}</span>
+
+                    {pendingRoleCounts[role.id] > 0 && (
+                      <span
+                        className="role-pending-count"
+                        title={`${pendingRoleCounts[role.id]} pending implementations`}
+                      >
+                        {pendingRoleCounts[role.id]}
+                      </span>
+                    )}
+                  </div>
+                </th>
               ))}
             </tr>
           </thead>
@@ -153,6 +198,9 @@ const PermissionTable = ({
                 latestAuditMap={latestAuditMap}
                 latestUserAuditMap={latestUserAuditMap}
                 onUserAudit={onUserAudit}
+                isAuditMode={isAuditMode}
+                getDoneState={getDoneState}
+                onDoneChange={onDoneChange}
               />
             ))}
           </tbody>

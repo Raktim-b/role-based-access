@@ -10,6 +10,26 @@ import PermissionAuditHost from "../components/modals/PermissionAuditHost";
 
 // Unique permission key
 const getKey = (item) => `${item.departmentId}-${item.menuId}-${item.roleId}`;
+const EMPTY_AUDIT_MAP = new Map();
+
+const filterAuditMenus = (menus, changedIds) => {
+  return menus.flatMap((menu) => {
+    const children = filterAuditMenus(menu.children || [], changedIds);
+
+    const hasChange = changedIds.has(String(menu.id));
+
+    if (!hasChange && children.length === 0) {
+      return [];
+    }
+
+    return [
+      {
+        ...menu,
+        children,
+      },
+    ];
+  });
+};
 
 const MenuAccess = ({ onLogout, username }) => {
   const [menuTree, setMenuTree] = useState([]);
@@ -28,13 +48,17 @@ const MenuAccess = ({ onLogout, username }) => {
   const [busy, setBusy] = useState("loading");
   const [message, setMessage] = useState("");
 
-  const [latestAudits, setLatestAudits] = useState(null);
+  // const [latestAudits, setLatestAudits] = useState(null);
   const [auditRefresh, setAuditRefresh] = useState(0);
-  const [latestUserAuditMap, setLatestUserAuditMap] = useState(() => new Map());
+  // const [latestUserAuditMap, setLatestUserAuditMap] = useState(() => new Map());
 
   const [userAuditMenu, setUserAuditMenu] = useState(null);
   const hasChanges = Object.keys(changedPermissions).length > 0;
+  const [registeredUsers, setRegisteredUsers] = useState([]);
+  const [auditUserId, setAuditUserId] = useState("none");
+  const [auditResult, setAuditResult] = useState(null);
 
+  const isAuditMode = auditUserId !== "none";
   // Load initial data
   useEffect(() => {
     const controller = new AbortController();
@@ -105,7 +129,131 @@ const MenuAccess = ({ onLogout, username }) => {
   const savedPermissionMap = useMemo(() => {
     return new Map(savedPermissions.map((item) => [getKey(item), item]));
   }, [savedPermissions]);
+  const getDoneState = useCallback(
+    (menuId, roleId) => {
+      const selectedDepartments =
+        departmentId === "all"
+          ? departments
+          : departments.filter(
+              (dept) => String(dept.id) === String(departmentId),
+            );
 
+      const records = selectedDepartments.map((dept) =>
+        savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
+      );
+
+      const completedCount = records.filter(
+        (record) => record?.isDone === true || record?.isDone === 1,
+      ).length;
+
+      // Check whether a changed permission is still pending
+      const hasPendingChange = records.some(
+        (record) => record && Number(record.revision) > 0 && !record.isDone,
+      );
+
+      return {
+        checked: records.length > 0 && completedCount === records.length,
+
+        mixed: completedCount > 0 && completedCount < records.length,
+
+        canUpdate: records.length > 0 && records.every(Boolean),
+
+        isAllDepartments: departmentId === "all",
+
+        hasPendingChange,
+      };
+    },
+    [departmentId, departments, savedPermissionMap],
+  );
+  const handleDoneChange = async (menuId, roleId, isDone) => {
+    if (busy || hasChanges || isAuditMode) return;
+
+    const selectedDepartments =
+      departmentId === "all"
+        ? departments
+        : departments.filter(
+            (dept) => String(dept.id) === String(departmentId),
+          );
+
+    const records = selectedDepartments.map((dept) =>
+      savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
+    );
+
+    if (!records.length || records.some((record) => !record)) {
+      setMessage("Save all applicable permissions first");
+      return;
+    }
+
+    try {
+      setBusy("updating-done");
+      setMessage("");
+
+      const updatedPermissions = [];
+      let failed = 0;
+
+      // Process departments in batches
+      for (let i = 0; i < records.length; i += 10) {
+        const batch = records.slice(i, i + 10);
+
+        const results = await Promise.allSettled(
+          batch.map((permission) =>
+            api.patch("/permission/done", {
+              departmentId: permission.departmentId,
+              menuId,
+              roleId,
+              isDone,
+              revision: permission.revision,
+            }),
+          ),
+        );
+
+        results.forEach((result) => {
+          if (result.status === "fulfilled" && result.value.data.success) {
+            updatedPermissions.push(result.value.data.data);
+          } else {
+            failed++;
+
+            // Refresh outdated permissions
+            if (
+              result.status === "rejected" &&
+              result.reason?.response?.status === 409
+            ) {
+              const latest = result.reason.response.data.data;
+
+              if (latest) {
+                updatedPermissions.push(latest);
+              }
+            }
+          }
+        });
+      }
+
+      // Update saved permission state
+      setSavedPermissions((prev) => {
+        const map = new Map(prev.map((item) => [getKey(item), item]));
+
+        updatedPermissions.forEach((item) => {
+          map.set(getKey(item), item);
+        });
+
+        return Array.from(map.values());
+      });
+
+      setMessage(
+        failed
+          ? `${failed} department updates failed. Review permissions and retry.`
+          : isDone
+            ? "Permission marked as done successfully"
+            : "Permission marked as pending successfully",
+      );
+    } catch (error) {
+      console.error(error);
+
+      setMessage("Failed to update done status");
+    } finally {
+      setBusy("");
+    }
+  };
   // Merge saved permissions and unsaved changes
   const permissions = useMemo(() => {
     const map = new Map(savedPermissionMap);
@@ -186,7 +334,10 @@ const MenuAccess = ({ onLogout, username }) => {
             result.status === "fulfilled" &&
             result.value.data.success !== false
           ) {
-            successful.push(batch[index]);
+            successful.push({
+              ...batch[index],
+              ...result.value.data.data,
+            });
           } else {
             failed++;
           }
@@ -363,57 +514,163 @@ const MenuAccess = ({ onLogout, username }) => {
     },
     [departmentId, auditRefresh, username],
   );
-  const fetchLatestUserAudits = useCallback(async () => {
-    try {
-      const res = await api.get("/menu-user/audit/latest");
-
-      const auditMap = new Map(
-        res.data.data
-          .filter((log) => log.actorName !== username)
-          .map((log) => [String(log.menuId), log]),
-      );
-
-      setLatestUserAuditMap(auditMap);
-    } catch (error) {
-      console.error("Failed to fetch latest user audits", error);
-    }
-  }, [username]);
+  const auditKey = JSON.stringify([
+    departmentId,
+    auditUserId,
+    username,
+    auditRefresh,
+  ]);
 
   useEffect(() => {
-    fetchLatestUserAudits();
-  }, [fetchLatestUserAudits]);
-  const handleUsersChanged = useCallback(async () => {
-    await Promise.all([refreshMenus(), fetchLatestUserAudits()]);
-  }, [refreshMenus, fetchLatestUserAudits]);
+    const controller = new AbortController();
 
-  const changedMainMenuIds = useMemo(() => {
-    const changedIds = new Set();
+    const fetchAudits = async () => {
+      try {
+        const isSpecificUser = auditUserId !== "none" && auditUserId !== "all";
 
-    // Collect permission changes
-    if (latestAudits?.departmentId === departmentId) {
-      latestAudits.map.forEach((log) => {
-        changedIds.add(String(log.menuId));
-      });
-    }
+        const actorParams = isSpecificUser ? { actorId: auditUserId } : {};
 
-    // Collect assigned user changes
-    latestUserAuditMap.forEach((log) => {
-      changedIds.add(String(log.menuId));
-    });
+        const [permissionRes, userRes] = await Promise.all([
+          api.get("/permission/audit/latest", {
+            params: {
+              departmentId,
+              ...actorParams,
+            },
+            signal: controller.signal,
+          }),
 
-    // Check the main menu and all its nested submenus
-    const hasAuditChange = (menu) => {
-      return (
-        changedIds.has(String(menu.id)) ||
-        (menu.children || []).some(hasAuditChange)
-      );
+          api.get("/menu-user/audit/latest", {
+            params: actorParams,
+            signal: controller.signal,
+          }),
+        ]);
+
+        if (controller.signal.aborted) return;
+
+        // Hide own indicators only in normal mode
+        const permissionLogs = permissionRes.data.data.filter(
+          (log) => auditUserId !== "none" || log.username !== username,
+        );
+
+        const userLogs = userRes.data.data.filter(
+          (log) => auditUserId !== "none" || log.actorName !== username,
+        );
+
+        const permissionMap = new Map(
+          permissionLogs.map((log) => [`${log.menuId}-${log.roleId}`, log]),
+        );
+
+        const userMap = new Map(
+          userLogs.map((log) => [String(log.menuId), log]),
+        );
+
+        setAuditResult({
+          key: auditKey,
+          permissionMap,
+          userMap,
+          error: "",
+        });
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error("Failed to fetch audit changes", error);
+
+        setAuditResult({
+          key: auditKey,
+          permissionMap: EMPTY_AUDIT_MAP,
+          userMap: EMPTY_AUDIT_MAP,
+          error: "Failed to fetch audit changes",
+        });
+      }
     };
 
-    return new Set(
-      menuTree.filter(hasAuditChange).map((menu) => String(menu.id)),
-    );
-  }, [menuTree, latestAudits, latestUserAuditMap, departmentId]);
+    fetchAudits();
 
+    return () => controller.abort();
+  }, [auditKey, departmentId, auditUserId, username]);
+  const activeAudits = auditResult?.key === auditKey ? auditResult : null;
+
+  const latestAuditMap = activeAudits?.permissionMap || EMPTY_AUDIT_MAP;
+
+  const latestUserAuditMap = activeAudits?.userMap || EMPTY_AUDIT_MAP;
+
+  const auditLoading = !activeAudits;
+
+  const auditError = activeAudits?.error || "";
+  const changedMenuIds = useMemo(() => {
+    const ids = new Set();
+
+    latestAuditMap.forEach((log) => {
+      ids.add(String(log.menuId));
+    });
+
+    latestUserAuditMap.forEach((log) => {
+      ids.add(String(log.menuId));
+    });
+
+    return ids;
+  }, [latestAuditMap, latestUserAuditMap]);
+
+  const handleUsersChanged = async () => {
+    try {
+      await refreshMenus();
+    } finally {
+      setAuditRefresh((prev) => prev + 1);
+    }
+  };
+
+  const changedMainMenuIds = useMemo(() => {
+    const ids = new Set();
+
+    const hasAuditChange = (menu) =>
+      changedMenuIds.has(String(menu.id)) ||
+      (menu.children || []).some(hasAuditChange);
+
+    menuTree.forEach((menu) => {
+      if (hasAuditChange(menu)) {
+        ids.add(String(menu.id));
+      }
+    });
+
+    return ids;
+  }, [menuTree, changedMenuIds]);
+  const visibleMenus = useMemo(() => {
+    if (!isAuditMode) {
+      return filteredMenus;
+    }
+
+    return filterAuditMenus(filteredMenus, changedMenuIds);
+  }, [filteredMenus, changedMenuIds, isAuditMode]);
+  const handleAuditUserChange = (value) => {
+    if (busy || hasChanges) return;
+
+    setAuditUserId(value);
+    setCollapsedMenus([]);
+    setMessage("");
+  };
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchRegisteredUsers = async () => {
+      try {
+        const res = await api.get("/auth/users", {
+          signal: controller.signal,
+        });
+
+        if (!controller.signal.aborted) {
+          setRegisteredUsers(res.data.data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch registered users", error);
+        }
+      }
+    };
+
+    fetchRegisteredUsers();
+
+    return () => controller.abort();
+  }, []);
   return (
     <div className="menu-access-page">
       <div className="menu-access-card">
@@ -458,29 +715,38 @@ const MenuAccess = ({ onLogout, username }) => {
           busy={busy}
           hasChanges={hasChanges}
           changedMainMenuIds={changedMainMenuIds}
+          registeredUsers={registeredUsers}
+          auditUserId={auditUserId}
+          setAuditUserId={handleAuditUserChange}
+          isAuditMode={isAuditMode}
         />
 
         {/* Status message */}
         {message && <p className="mt-3 mb-2">{message}</p>}
 
-        {/* Permission table */}
-        {busy === "loading" ? (
+        {busy === "loading" || (isAuditMode && auditLoading) ? (
           <div className="text-center py-5">
             <div className="spinner-border spinner-border-sm me-2" />
             Loading menu access...
           </div>
+        ) : isAuditMode && auditError ? (
+          <div className="empty-state text-danger">{auditError}</div>
         ) : !menuId ? (
           <div className="empty-state">
             Select a main menu to see its submenus.
           </div>
+        ) : isAuditMode && !visibleMenus.length ? (
+          <div className="empty-state">
+            No changes found for the selected filter.
+          </div>
         ) : (
           <PermissionTable
-            menus={filteredMenus}
+            menus={visibleMenus}
             roles={roles}
             permissions={permissions}
             departments={departments}
             departmentId={departmentId}
-            disabled={!!busy}
+            disabled={!!busy || isAuditMode}
             busy={busy}
             hasChanges={hasChanges}
             collapsedMenus={collapsedMenus}
@@ -488,14 +754,13 @@ const MenuAccess = ({ onLogout, username }) => {
             onPermissionChange={handlePermissionChange}
             onMenuAction={handleMenuAction}
             onAudit={openAudit}
-            latestAuditMap={
-              latestAudits?.departmentId === departmentId
-                ? latestAudits.map
-                : null
-            }
+            latestAuditMap={latestAuditMap}
             onUsersChanged={handleUsersChanged}
             latestUserAuditMap={latestUserAuditMap}
             onUserAudit={setUserAuditMenu}
+            isAuditMode={isAuditMode}
+            getDoneState={getDoneState}
+            onDoneChange={handleDoneChange}
           />
         )}
 

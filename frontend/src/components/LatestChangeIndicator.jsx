@@ -1,49 +1,45 @@
 import { useEffect, useRef } from "react";
-import Popover from "bootstrap/js/dist/popover";
+import { Eye } from "lucide-react";
+import { Popover } from "bootstrap";
 
 const LatestChangeIndicator = ({ log }) => {
-  const buttonRef = useRef(null);
+  const indicatorRef = useRef(null);
 
   useEffect(() => {
-    const popover = new Popover(buttonRef.current, {
+    if (!indicatorRef.current || !log) return;
+
+    const content = [
+      `Changed by: ${log.username}`,
+      `Department: ${log.departmentName}`,
+      `Permission: ${log.oldValue ? "Yes" : "No"} → ${
+        log.newValue ? "Yes" : "No"
+      }`,
+      new Date(log.createdAt).toLocaleString("en-IN"),
+    ].join("\n");
+
+    const popover = new Popover(indicatorRef.current, {
+      title: "Latest change",
+      content,
       trigger: "hover focus",
       placement: "top",
       container: "body",
       customClass: "latest-change-popover",
-      animation: false,
       html: false,
-
-      title: "Latest change",
-
-      content: `
-Changed by: ${log.username}
-Department: ${log.departmentName}
-Permission: ${log.oldValue ? "Yes" : "No"} → ${log.newValue ? "Yes" : "No"}
-${new Date(log.createdAt).toLocaleString("en-IN")}
-      `.trim(),
     });
 
     return () => popover.dispose();
   }, [log]);
 
+  if (!log) return null;
+
   return (
     <button
-      ref={buttonRef}
+      ref={indicatorRef}
       type="button"
-      className="latest-change-indicator"
-      aria-label={`Latest permission change by ${log.username}`}
-      onClick={(e) => e.currentTarget.focus()}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          Popover.getInstance(e.currentTarget)?.hide();
-        }
-      }}
+      className="permission-eye-btn"
+      aria-label="View latest permission change"
     >
-      <span
-        className={`indicator-dot ${
-          log.newValue ? "indicator-yes" : "indicator-no"
-        }`}
-      />
+      <Eye size={15} />
     </button>
   );
 };

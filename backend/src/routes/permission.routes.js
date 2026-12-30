@@ -9,4 +9,6 @@ permissionRouter.get("/", permissionController.getPermissions);
 
 permissionRouter.get("/audit", permissionController.getAuditHistory);
 permissionRouter.get("/audit/latest", permissionController.getLatestAudit);
+permissionRouter.patch("/done", permissionController.updateDoneStatus);
+
 module.exports = permissionRouter;
