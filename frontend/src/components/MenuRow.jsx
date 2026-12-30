@@ -231,7 +231,7 @@ const MenuRow = ({
 
               {/* Implementation done checkbox */}
 
-              {!isAuditMode && (
+              {!isAuditMode && doneState.hasPendingChange && (
                 <span
                   className="permission-done-wrapper"
                   title={
