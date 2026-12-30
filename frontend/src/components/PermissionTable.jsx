@@ -18,6 +18,8 @@ const PermissionTable = ({
   onAudit = { onAudit },
   latestAuditMap,
   onUsersChanged,
+  latestUserAuditMap,
+  onUserAudit,
 }) => {
   const [userModal, setUserModal] = useState(null);
 
@@ -149,6 +151,8 @@ const PermissionTable = ({
                 openUserModal={openUserModal}
                 onAudit={onAudit}
                 latestAuditMap={latestAuditMap}
+                latestUserAuditMap={latestUserAuditMap}
+                onUserAudit={onUserAudit}
               />
             ))}
           </tbody>

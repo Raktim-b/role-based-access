@@ -12,13 +12,19 @@ const MenuFilters = ({
   onMenuAction,
   busy,
   hasChanges,
+  changedMainMenuIds,
 }) => {
   const menuOptions = [
-    { value: "all", label: "All main menus" },
+    {
+      value: "all",
+      label: "All main menus",
+    },
 
     ...mainMenus.map((menu) => ({
       value: String(menu.id),
       label: menu.name,
+
+      hasAuditChange: changedMainMenuIds?.has(String(menu.id)),
     })),
   ];
 

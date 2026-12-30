@@ -11,6 +11,7 @@ import {
   History,
 } from "lucide-react";
 import LatestChangeIndicator from "./LatestChangeIndicator";
+import MenuUserAuditIndicator from "./MenuUserAuditIndicator";
 
 const MenuRow = ({
   menu,
@@ -27,6 +28,8 @@ const MenuRow = ({
   openUserModal,
   onAudit,
   latestAuditMap,
+  latestUserAuditMap,
+  onUserAudit,
 }) => {
   const hasChildren = menu.children?.length > 0;
 
@@ -34,7 +37,7 @@ const MenuRow = ({
 
   const rowClass =
     level === 0 ? "parent-row" : level === 1 ? "group-row" : "menu-row";
-
+  const latestUserAudit = latestUserAuditMap?.get(String(menu.id));
   return (
     <tr className={rowClass}>
       {/* Menu column */}
@@ -80,18 +83,25 @@ const MenuRow = ({
               <UserPlus size={15} />
             </button>
 
-            {/* View users */}
-            {menu.hasUsers && (
-              <button
-                type="button"
-                className="menu-user-action"
-                title="View users"
-                aria-label={`View users of ${menu.name}`}
+            {/* View users with audit ring */}
+            {(menu.hasUsers || latestUserAudit) && (
+              <MenuUserAuditIndicator
+                log={latestUserAudit}
+                menuName={menu.name}
                 onClick={() => openUserModal(menu, "list")}
-              >
-                <Users size={15} />
-              </button>
+              />
             )}
+
+            {/* Complete user audit history */}
+            <button
+              type="button"
+              className="menu-user-action"
+              title="View user assignment history"
+              aria-label={`View user history of ${menu.name}`}
+              onClick={() => onUserAudit(menu)}
+            >
+              <History size={15} />
+            </button>
 
             {/* Add child menu */}
             <button

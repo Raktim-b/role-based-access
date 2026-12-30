@@ -48,7 +48,17 @@ const CustomOption = (props) => (
     <div className="search-select-option">
       <span>{props.children}</span>
 
-      {props.isSelected && <Check size={16} />}
+      <div className="search-select-option-icons">
+        {props.data.hasAuditChange && (
+          <span
+            className="menu-option-change-dot"
+            role="img"
+            aria-label="Contains recent changes"
+          />
+        )}
+
+        {props.isSelected && <Check size={16} />}
+      </div>
     </div>
   </components.Option>
 );

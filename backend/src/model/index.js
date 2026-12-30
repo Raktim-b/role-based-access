@@ -4,6 +4,7 @@ const Menu = require("./menu.model");
 const Permission = require("./permission.model");
 const MenuUser = require("./menuUser.model");
 const PermissionAudit = require("./permissionAudit.model");
+const MenuUserAudit = require("./menuUserAudit");
 
 // Menu self-referencing association
 Menu.hasMany(Menu, {
@@ -70,4 +71,5 @@ module.exports = {
   Permission,
   MenuUser,
   PermissionAudit,
+  MenuUserAudit,
 };

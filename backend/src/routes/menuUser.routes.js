@@ -8,4 +8,7 @@ menuUserRouter.get("/:menuId", menuUserController.getAll);
 menuUserRouter.put("/:menuId/:userId", menuUserController.update);
 menuUserRouter.delete("/:menuId/:userId", menuUserController.delete);
 
+menuUserRouter.get("/audit/latest", menuUserController.getLatestAudit);
+menuUserRouter.get("/audit/history", menuUserController.getAllAudit);
+
 module.exports = menuUserRouter;

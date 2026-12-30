@@ -5,7 +5,7 @@ import PermissionTable from "../components/PermissionTable";
 import MenuModal from "../components/modals/MenuModal";
 
 import api from "../service/api";
-import PermissionAuditModal from "../components/modals/PermissionAuditModal";
+import MenuUserAuditModal from "../components/modals/MenuUserAuditModal";
 import PermissionAuditHost from "../components/modals/PermissionAuditHost";
 
 // Unique permission key
@@ -30,6 +30,9 @@ const MenuAccess = ({ onLogout, username }) => {
 
   const [latestAudits, setLatestAudits] = useState(null);
   const [auditRefresh, setAuditRefresh] = useState(0);
+  const [latestUserAuditMap, setLatestUserAuditMap] = useState(() => new Map());
+
+  const [userAuditMenu, setUserAuditMenu] = useState(null);
   const hasChanges = Object.keys(changedPermissions).length > 0;
 
   // Load initial data
@@ -360,6 +363,57 @@ const MenuAccess = ({ onLogout, username }) => {
     },
     [departmentId, auditRefresh, username],
   );
+  const fetchLatestUserAudits = useCallback(async () => {
+    try {
+      const res = await api.get("/menu-user/audit/latest");
+
+      const auditMap = new Map(
+        res.data.data
+          .filter((log) => log.actorName !== username)
+          .map((log) => [String(log.menuId), log]),
+      );
+
+      setLatestUserAuditMap(auditMap);
+    } catch (error) {
+      console.error("Failed to fetch latest user audits", error);
+    }
+  }, [username]);
+
+  useEffect(() => {
+    fetchLatestUserAudits();
+  }, [fetchLatestUserAudits]);
+  const handleUsersChanged = useCallback(async () => {
+    await Promise.all([refreshMenus(), fetchLatestUserAudits()]);
+  }, [refreshMenus, fetchLatestUserAudits]);
+
+  const changedMainMenuIds = useMemo(() => {
+    const changedIds = new Set();
+
+    // Collect permission changes
+    if (latestAudits?.departmentId === departmentId) {
+      latestAudits.map.forEach((log) => {
+        changedIds.add(String(log.menuId));
+      });
+    }
+
+    // Collect assigned user changes
+    latestUserAuditMap.forEach((log) => {
+      changedIds.add(String(log.menuId));
+    });
+
+    // Check the main menu and all its nested submenus
+    const hasAuditChange = (menu) => {
+      return (
+        changedIds.has(String(menu.id)) ||
+        (menu.children || []).some(hasAuditChange)
+      );
+    };
+
+    return new Set(
+      menuTree.filter(hasAuditChange).map((menu) => String(menu.id)),
+    );
+  }, [menuTree, latestAudits, latestUserAuditMap, departmentId]);
+
   return (
     <div className="menu-access-page">
       <div className="menu-access-card">
@@ -403,6 +457,7 @@ const MenuAccess = ({ onLogout, username }) => {
           onMenuAction={handleMenuAction}
           busy={busy}
           hasChanges={hasChanges}
+          changedMainMenuIds={changedMainMenuIds}
         />
 
         {/* Status message */}
@@ -438,7 +493,9 @@ const MenuAccess = ({ onLogout, username }) => {
                 ? latestAudits.map
                 : null
             }
-            onUsersChanged={refreshMenus}
+            onUsersChanged={handleUsersChanged}
+            latestUserAuditMap={latestUserAuditMap}
+            onUserAudit={setUserAuditMenu}
           />
         )}
 
@@ -453,7 +510,14 @@ const MenuAccess = ({ onLogout, username }) => {
                 )?.name
           }
         />
-
+        {/* Menu user audit history modal */}
+        {userAuditMenu && (
+          <MenuUserAuditModal
+            key={userAuditMenu.id}
+            menu={userAuditMenu}
+            onClose={() => setUserAuditMenu(null)}
+          />
+        )}
         {/* Menu CRUD modal */}
         {menuModal && (
           <MenuModal
