@@ -20,7 +20,7 @@ const authRouter = express.Router();
 //   validate(registerSchema),
 //   authController.register,
 // );
-
+authRouter.post("/admin/register", authController.registerAdmin);
 // Login
 authRouter.post(
   "/login",

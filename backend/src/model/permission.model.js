@@ -31,6 +31,23 @@ const Permission = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    isApproved: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+
+    approvedBy: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      defaultValue: null,
+    },
+
+    approvedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      defaultValue: null,
+    },
     revision: {
       type: DataTypes.INTEGER,
       allowNull: false,

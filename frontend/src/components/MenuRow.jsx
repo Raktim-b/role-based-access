@@ -33,6 +33,8 @@ const MenuRow = ({
   isAuditMode = false,
   getDoneState,
   onDoneChange,
+  isAdmin = false,
+  onApprove,
 }) => {
   const hasChildren = menu.children?.length > 0;
 
@@ -155,6 +157,7 @@ const MenuRow = ({
       </td>
 
       {/* Role permission columns */}
+      {/* Role permission columns */}
       {roles.map((role) => {
         const latestChange = latestAuditMap?.get(`${menu.id}-${role.id}`);
 
@@ -163,37 +166,44 @@ const MenuRow = ({
           return <td key={role.id} className="audit-empty-cell" />;
         }
 
+        // Permission dropdown value
         const value =
           isAuditMode && latestChange
             ? String(latestChange.newValue)
             : getPermissionValue(menu.id, role.id);
+
         const doneState = getDoneState(menu.id, role.id);
 
-        // Existing orange border animation
+        // Implementation pending
         const isPending = !isAuditMode && doneState.hasPendingChange;
 
-        // Latest audit visibility
+        // Implementation completed by user
+        const isCompleted =
+          !isAuditMode && doneState.hasChangeHistory && doneState.checked;
+
+        // Waiting for admin approval
+        const isAwaitingApproval = isCompleted && !doneState.approved;
+
+        // Latest permission audit visibility
         const showLatestChange =
           latestChange && (isAuditMode || !doneState.checked);
 
-        // Red or green background animation
-        // const auditClass = showLatestChange
-        //   ? latestChange.newValue
-        //     ? "permission-audit-allowed"
-        //     : "permission-audit-denied"
-        //   : "";
+        // Implementation Done checkbox
+        const showDoneCheckbox =
+          !isAuditMode && doneState.hasChangeHistory && !doneState.checked;
+
+        // Admin approval checkbox
+        const showApprovalCheckbox = isAdmin && isAwaitingApproval;
+
+        // Background animation
+        const cellClass = isAwaitingApproval
+          ? "permission-completed-cell"
+          : isPending
+            ? "permission-pending-cell"
+            : "";
 
         return (
-          // <td
-          //   key={role.id}
-          //   className={[isPending ? "permission-pending-cell" : "", auditClass]
-          //     .filter(Boolean)
-          //     .join(" ")}
-          // >
-          <td
-            key={role.id}
-            className={isPending ? "permission-pending-cell" : ""}
-          >
+          <td key={role.id} className={cellClass}>
             <div className="permission-cell">
               {/* Permission dropdown */}
               <select
@@ -219,7 +229,7 @@ const MenuRow = ({
                 <option value="true">Yes</option>
               </select>
 
-              {/* Latest permission change */}
+              {/* Latest permission audit */}
               {showLatestChange && <LatestChangeIndicator log={latestChange} />}
 
               {/* Permission history */}
@@ -233,9 +243,8 @@ const MenuRow = ({
                 <History size={15} />
               </button>
 
-              {/* Implementation done checkbox */}
-
-              {!isAuditMode && doneState.hasChangeHistory && (
+              {/* Implementation Done checkbox */}
+              {showDoneCheckbox && (
                 <span
                   className="permission-done-wrapper"
                   title={
@@ -244,12 +253,8 @@ const MenuRow = ({
                       : !doneState.canUpdate
                         ? "Save all applicable permissions first"
                         : doneState.isAllDepartments
-                          ? doneState.checked
-                            ? "Mark all departments as pending"
-                            : "Mark all departments as done"
-                          : doneState.checked
-                            ? "Implementation completed"
-                            : "Mark implementation as done"
+                          ? "Mark all departments as done"
+                          : "Mark implementation as done"
                   }
                 >
                   <input
@@ -266,8 +271,38 @@ const MenuRow = ({
                     }
                     aria-label={`Implementation done for ${menu.name} - ${role.name}`}
                     onChange={(e) =>
-                      onDoneChange(menu.id, role.id, e.target.checked)
+                      onDoneChange(
+                        menu.id,
+                        role.id,
+                        e.target.checked,
+                        menu.name,
+                        role.name,
+                      )
                     }
+                  />
+                </span>
+              )}
+
+              {/* Admin approval checkbox */}
+              {/* Admin approval checkbox */}
+              {showApprovalCheckbox && (
+                <span
+                  className="permission-done-wrapper"
+                  title="Approve completed implementation"
+                >
+                  <input
+                    type="checkbox"
+                    className="permission-done-check"
+                    checked={false}
+                    disabled={
+                      disabled || !!busy || hasChanges || !doneState.canUpdate
+                    }
+                    aria-label={`Approve implementation for ${menu.name} - ${role.name}`}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        onApprove(menu.id, role.id, menu.name, role.name);
+                      }
+                    }}
                   />
                 </span>
               )}

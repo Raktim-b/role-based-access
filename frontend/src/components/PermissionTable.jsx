@@ -23,6 +23,8 @@ const PermissionTable = ({
   isAuditMode,
   getDoneState,
   onDoneChange,
+  isAdmin = false,
+  onApprove,
 }) => {
   const [userModal, setUserModal] = useState(null);
 
@@ -121,35 +123,49 @@ const PermissionTable = ({
   const closeUserModal = useCallback(() => {
     setUserModal(null);
   }, []);
-  const pendingRoleCounts = useMemo(() => {
-    const counts = {};
+  const { pendingRoleCounts, completedRoleCounts } = useMemo(() => {
+    const pending = {};
+    const completed = {};
 
-    if (isAuditMode) return counts;
+    if (isAuditMode) {
+      return {
+        pendingRoleCounts: pending,
+        completedRoleCounts: completed,
+      };
+    }
 
     roles.forEach((role) => {
-      counts[role.id] = 0;
+      pending[role.id] = 0;
+      completed[role.id] = 0;
     });
 
-    const countPending = (menuList) => {
+    const countPermissions = (menuList) => {
       menuList.forEach((menu) => {
         roles.forEach((role) => {
           const doneState = getDoneState(menu.id, role.id);
 
           if (doneState.hasPendingChange) {
-            counts[role.id]++;
+            pending[role.id]++;
+          }
+
+          if (doneState.hasChangeHistory && doneState.checked) {
+            completed[role.id]++;
           }
         });
 
-        // Include all nested menus
+        // Include nested menus
         if (menu.children?.length) {
-          countPending(menu.children);
+          countPermissions(menu.children);
         }
       });
     };
 
-    countPending(menus);
+    countPermissions(menus);
 
-    return counts;
+    return {
+      pendingRoleCounts: pending,
+      completedRoleCounts: completed,
+    };
   }, [menus, roles, getDoneState, isAuditMode]);
   return (
     <>
@@ -164,12 +180,23 @@ const PermissionTable = ({
                   <div className="role-header">
                     <span>{role.name}</span>
 
+                    {/* Pending count */}
                     {pendingRoleCounts[role.id] > 0 && (
                       <span
                         className="role-pending-count"
                         title={`${pendingRoleCounts[role.id]} pending implementations`}
                       >
                         {pendingRoleCounts[role.id]}
+                      </span>
+                    )}
+
+                    {/* Completed count */}
+                    {completedRoleCounts[role.id] > 0 && (
+                      <span
+                        className="role-completed-count"
+                        title={`${completedRoleCounts[role.id]} completed implementations`}
+                      >
+                        {completedRoleCounts[role.id]}
                       </span>
                     )}
                   </div>
@@ -201,6 +228,8 @@ const PermissionTable = ({
                 isAuditMode={isAuditMode}
                 getDoneState={getDoneState}
                 onDoneChange={onDoneChange}
+                isAdmin={isAdmin}
+                onApprove={onApprove}
               />
             ))}
           </tbody>

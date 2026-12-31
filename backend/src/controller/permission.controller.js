@@ -82,6 +82,9 @@ class PermissionController {
             {
               isAllowed,
               isDone: false,
+              isApproved: false,
+              approvedBy: null,
+              approvedAt: null,
               revision: currentPermission.revision + 1,
             },
             { transaction },
@@ -322,7 +325,17 @@ class PermissionController {
           };
         }
 
-        await permission.update({ isDone }, { transaction });
+        if (Boolean(permission.isDone) !== isDone) {
+          await permission.update(
+            {
+              isDone,
+              isApproved: false,
+              approvedBy: null,
+              approvedAt: null,
+            },
+            { transaction },
+          );
+        }
 
         return { permission };
       });
@@ -360,6 +373,110 @@ class PermissionController {
       return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
         success: false,
         message: "Failed to update permission implementation status",
+      });
+    }
+  } // Approve completed permission
+  async approvePermission(req, res) {
+    try {
+      const { departmentId, roleId, menuId, revision } = req.body || {};
+
+      // Validate request
+      if (
+        !isValidId(departmentId) ||
+        !isValidId(roleId) ||
+        !isValidId(menuId) ||
+        !Number.isInteger(revision) ||
+        revision < 0
+      ) {
+        return res.status(httpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Invalid permission details",
+        });
+      }
+
+      const result = await sequelize.transaction(async (transaction) => {
+        // Find permission and lock the row
+        const permission = await Permission.findOne({
+          where: {
+            departmentId,
+            roleId,
+            menuId,
+          },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        });
+
+        if (!permission) {
+          return {
+            status: httpStatusCode.NOT_FOUND,
+            success: false,
+            message: "Permission not found",
+          };
+        }
+
+        // Check whether permission has changed
+        if (Number(permission.revision) !== revision) {
+          return {
+            status: httpStatusCode.CONFLICT,
+            success: false,
+            message: "Permission has changed. Please refresh and retry",
+            data: permission,
+          };
+        }
+
+        // Permission must be implemented first
+        if (!permission.isDone) {
+          return {
+            status: httpStatusCode.CONFLICT,
+            success: false,
+            message: "Permission must be marked as done before approval",
+            data: permission,
+          };
+        }
+
+        // Check existing approval
+        if (permission.isApproved) {
+          return {
+            status: httpStatusCode.OK,
+            success: true,
+            message: "Permission already approved",
+            data: permission,
+          };
+        }
+
+        // Approve permission
+        await permission.update(
+          {
+            isApproved: true,
+            approvedBy: req.approvalAdmin.id,
+            approvedAt: new Date(),
+          },
+          { transaction },
+        );
+
+        return {
+          status: httpStatusCode.OK,
+          success: true,
+          message: "Permission approved successfully",
+          data: permission,
+        };
+      });
+
+      if (result.success) {
+        logger.info(result.message);
+      }
+
+      return res.status(result.status).json({
+        success: result.success,
+        message: result.message,
+        ...(result.data && { data: result.data }),
+      });
+    } catch (error) {
+      logger.error(`Failed to approve permission: ${error.message}`);
+
+      return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: "Failed to approve permission",
       });
     }
   }

@@ -7,6 +7,8 @@ import MenuModal from "../components/modals/MenuModal";
 import api from "../service/api";
 import MenuUserAuditModal from "../components/modals/MenuUserAuditModal";
 import PermissionAuditHost from "../components/modals/PermissionAuditHost";
+import PermissionDoneConfirm from "../components/modals/PermissionDoneConfirm";
+import PermissionApprovalConfirm from "../components/modals/PermissionApprovalConfirm";
 
 // Unique permission key
 const getKey = (item) => `${item.departmentId}-${item.menuId}-${item.roleId}`;
@@ -57,7 +59,11 @@ const MenuAccess = ({ onLogout, username }) => {
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [auditUserId, setAuditUserId] = useState("none");
   const [auditResult, setAuditResult] = useState(null);
+  const [doneConfirmation, setDoneConfirmation] = useState(null);
+  const [accountRole, setAccountRole] = useState("user");
+  const [approvalConfirmation, setApprovalConfirmation] = useState(null);
 
+  const isAdmin = accountRole === "admin";
   const isAuditMode = auditUserId !== "none";
   const auditKey = JSON.stringify([
     departmentId,
@@ -162,7 +168,15 @@ const MenuAccess = ({ onLogout, username }) => {
       );
       const hasChangeHistory =
         records.some((record) => Number(record?.revision) > 0) ||
-        Boolean(permissionHistoryKeys?.has(`${menuId}-${roleId}`));
+        Boolean(permissionHistoryKeys?.has(`${menuId}-${roleId}`)); // Check whether all selected department permissions
+      // have been approved by the admin
+      const approved =
+        records.length > 0 &&
+        records.every(
+          (record) =>
+            (record?.isDone === true || record?.isDone === 1) &&
+            (record?.isApproved === true || record?.isApproved === 1),
+        );
       return {
         checked: records.length > 0 && completedCount === records.length,
 
@@ -174,6 +188,7 @@ const MenuAccess = ({ onLogout, username }) => {
 
         hasPendingChange,
         hasChangeHistory,
+        approved,
       };
     },
     [departmentId, departments, savedPermissionMap, permissionHistoryKeys],
@@ -266,6 +281,180 @@ const MenuAccess = ({ onLogout, username }) => {
     } finally {
       setBusy("");
     }
+  };
+  // Handle admin approval checkbox
+  const handleApprove = async (menuId, roleId) => {
+    // Only admin can approve
+    if (!isAdmin || busy || hasChanges || isAuditMode) {
+      return;
+    }
+
+    // Get selected departments
+    const selectedDepartments =
+      departmentId === "all"
+        ? departments
+        : departments.filter(
+            (dept) => String(dept.id) === String(departmentId),
+          );
+
+    // Get corresponding permission records
+    const records = selectedDepartments.map((dept) =>
+      savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
+    );
+
+    // Validate applicable permissions
+    if (!records.length || records.some((record) => !record)) {
+      setMessage("Applicable permissions not found");
+      return;
+    }
+
+    // Check whether implementation is complete
+    if (
+      records.some((record) => record.isDone !== true && record.isDone !== 1)
+    ) {
+      setMessage("Permission must be marked as done before approval");
+
+      return;
+    }
+
+    // Find permissions that are not approved
+    const pendingApprovals = records.filter(
+      (record) => record.isApproved !== true && record.isApproved !== 1,
+    );
+
+    if (!pendingApprovals.length) {
+      setMessage("Permission already approved");
+      return;
+    }
+
+    try {
+      setBusy("approving");
+      setMessage("");
+
+      const updatedPermissions = [];
+
+      let failed = 0;
+      let failureMessage = "";
+
+      // Process departments in batches
+      for (let i = 0; i < pendingApprovals.length; i += 10) {
+        const batch = pendingApprovals.slice(i, i + 10);
+
+        const results = await Promise.allSettled(
+          batch.map((permission) =>
+            api.patch("/permission/approve", {
+              departmentId: permission.departmentId,
+              menuId: permission.menuId,
+              roleId: permission.roleId,
+              revision: Number(permission.revision),
+            }),
+          ),
+        );
+
+        results.forEach((result) => {
+          if (
+            result.status === "fulfilled" &&
+            result.value.data.success &&
+            result.value.data.data
+          ) {
+            updatedPermissions.push(result.value.data.data);
+
+            return;
+          }
+
+          failed++;
+
+          if (result.status === "rejected") {
+            failureMessage =
+              result.reason?.response?.data?.message || failureMessage;
+
+            // Refresh outdated permissions
+            if (result.reason?.response?.status === 409) {
+              const latest = result.reason.response.data.data;
+
+              if (latest) {
+                updatedPermissions.push(latest);
+              }
+            }
+          }
+        });
+      }
+
+      // Update saved permissions after approval
+      setSavedPermissions((prev) => {
+        const map = new Map(prev.map((item) => [getKey(item), item]));
+
+        updatedPermissions.forEach((item) => {
+          const key = getKey(item);
+
+          map.set(key, {
+            ...map.get(key),
+            ...item,
+          });
+        });
+
+        return Array.from(map.values());
+      });
+
+      // Display result
+      setMessage(
+        failed
+          ? `${failed} approvals failed. ${
+              failureMessage || "Review permissions and retry."
+            }`
+          : "Permission approved successfully",
+      );
+    } catch (error) {
+      console.error("Failed to approve permission", error);
+
+      setMessage(
+        error.response?.data?.message || "Failed to approve permission",
+      );
+    } finally {
+      setBusy("");
+    }
+  }; // Open admin approval confirmation
+  const requestApprovalConfirmation = (menuId, roleId, menuName, roleName) => {
+    if (!isAdmin || busy || hasChanges || isAuditMode) {
+      return;
+    }
+
+    setApprovalConfirmation({
+      menuId,
+      roleId,
+      menuName,
+      roleName,
+    });
+  }; // Confirm admin approval
+  const confirmApproval = () => {
+    if (!approvalConfirmation) return;
+
+    const { menuId, roleId } = approvalConfirmation;
+
+    setApprovalConfirmation(null);
+
+    handleApprove(menuId, roleId);
+  };
+  const requestDoneConfirmation = (
+    menuId,
+    roleId,
+    isDone,
+    menuName,
+    roleName,
+  ) => {
+    if (!isDone || busy || hasChanges || isAuditMode) return;
+
+    setDoneConfirmation({
+      menuId,
+      roleId,
+      menuName,
+      roleName,
+      departmentName:
+        departmentId === "all"
+          ? "All departments"
+          : departments.find((dept) => String(dept.id) === String(departmentId))
+              ?.name,
+    });
   };
   // Merge saved permissions and unsaved changes
   const permissions = useMemo(() => {
@@ -486,39 +675,39 @@ const MenuAccess = ({ onLogout, username }) => {
       setBusy("");
     }
   };
-  useEffect(() => {
-    if (!departmentId) return;
+  // useEffect(() => {
+  //   if (!departmentId) return;
 
-    const controller = new AbortController();
+  //   const controller = new AbortController();
 
-    const fetchLatestAudits = async () => {
-      try {
-        const res = await api.get("/permission/audit/latest", {
-          params: { departmentId },
-          signal: controller.signal,
-        });
+  //   const fetchLatestAudits = async () => {
+  //     try {
+  //       const res = await api.get("/permission/audit/latest", {
+  //         params: { departmentId },
+  //         signal: controller.signal,
+  //       });
 
-        if (!controller.signal.aborted) {
-          setLatestAudits({
-            departmentId,
-            map: new Map(
-              res.data.data
-                .filter((log) => log.username !== username)
-                .map((log) => [`${log.menuId}-${log.roleId}`, log]),
-            ),
-          });
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          console.error("Failed to fetch latest permission history");
-        }
-      }
-    };
+  //       if (!controller.signal.aborted) {
+  //         setLatestAudits({
+  //           departmentId,
+  //           map: new Map(
+  //             res.data.data
+  //               .filter((log) => log.username !== username)
+  //               .map((log) => [`${log.menuId}-${log.roleId}`, log]),
+  //           ),
+  //         });
+  //       }
+  //     } catch (error) {
+  //       if (!controller.signal.aborted) {
+  //         console.error("Failed to fetch latest permission history");
+  //       }
+  //     }
+  //   };
 
-    fetchLatestAudits();
+  //   fetchLatestAudits();
 
-    return () => controller.abort();
-  }, [departmentId, auditRefresh]);
+  //   return () => controller.abort();
+  // }, [departmentId, auditRefresh]);
   const auditRef = useRef(null);
 
   const openAudit = useCallback(
@@ -684,6 +873,35 @@ const MenuAccess = ({ onLogout, username }) => {
 
     return () => controller.abort();
   }, []);
+  // Fetch current authenticated account role
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const fetchAccountRole = async () => {
+      try {
+        const res = await api.get("/auth/me", {
+          signal: controller.signal,
+        });
+
+        if (!controller.signal.aborted) {
+          setAccountRole(
+            res.data.data.accountRole === "admin" ? "admin" : "user",
+          );
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch account role", error);
+
+          setAccountRole("user");
+        }
+      }
+    };
+
+    setAccountRole("user");
+    fetchAccountRole();
+
+    return () => controller.abort();
+  }, [username]);
   return (
     <div className="menu-access-page">
       <div className="menu-access-card">
@@ -698,6 +916,8 @@ const MenuAccess = ({ onLogout, username }) => {
               </div>
 
               <span>{username}</span>
+
+              {isAdmin && <span className="badge bg-primary">Admin</span>}
             </div>
 
             <button
@@ -728,7 +948,11 @@ const MenuAccess = ({ onLogout, username }) => {
           busy={busy}
           hasChanges={hasChanges}
           changedMainMenuIds={changedMainMenuIds}
-          registeredUsers={registeredUsers}
+          registeredUsers={
+            isAdmin
+              ? registeredUsers
+              : registeredUsers.filter((user) => user.accountRole !== "admin")
+          }
           auditUserId={auditUserId}
           setAuditUserId={handleAuditUserChange}
           isAuditMode={isAuditMode}
@@ -773,7 +997,9 @@ const MenuAccess = ({ onLogout, username }) => {
             onUserAudit={setUserAuditMenu}
             isAuditMode={isAuditMode}
             getDoneState={getDoneState}
-            onDoneChange={handleDoneChange}
+            onDoneChange={requestDoneConfirmation}
+            isAdmin={isAdmin}
+            onApprove={requestApprovalConfirmation}
           />
         )}
 
@@ -804,6 +1030,35 @@ const MenuAccess = ({ onLogout, username }) => {
             mainMenus={menuTree}
             onClose={() => setMenuModal(null)}
             onSaved={handleMenuSaved}
+          />
+        )}
+        {doneConfirmation && (
+          <PermissionDoneConfirm
+            details={doneConfirmation}
+            onClose={() => setDoneConfirmation(null)}
+            onConfirm={() => {
+              const { menuId, roleId } = doneConfirmation;
+
+              setDoneConfirmation(null);
+
+              handleDoneChange(menuId, roleId, true);
+            }}
+          />
+        )}
+        {/* Admin approval confirmation modal */}
+        {approvalConfirmation && (
+          <PermissionApprovalConfirm
+            menuName={approvalConfirmation.menuName}
+            roleName={approvalConfirmation.roleName}
+            departmentName={
+              departmentId === "all"
+                ? "All Departments"
+                : departments.find(
+                    (dept) => String(dept.id) === String(departmentId),
+                  )?.name
+            }
+            onConfirm={confirmApproval}
+            onClose={() => setApprovalConfirmation(null)}
           />
         )}
       </div>

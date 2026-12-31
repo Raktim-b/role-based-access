@@ -14,6 +14,11 @@ const User = sequelize.define(
       allowNull: false,
       unique: true,
     },
+    accountRole: {
+      type: DataTypes.ENUM("user", "admin"),
+      allowNull: false,
+      defaultValue: "user",
+    },
     password: {
       type: DataTypes.STRING,
       allowNull: false,

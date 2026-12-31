@@ -37,6 +37,72 @@ const setAccessToken = (res, user) => {
 };
 
 class AuthController {
+  // Admin Register
+
+  async registerAdmin(req, res) {
+    try {
+      const username = process.env.ADMIN_USERNAME?.trim();
+      const password = process.env.ADMIN_PASSWORD;
+
+      // Validate credentials
+      if (!username || !password) {
+        return res.status(httpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Admin credentials are missing",
+        });
+      }
+
+      // Check if admin already exists
+      // const existingAdmin = await User.findOne({
+      //   where: { accountRole: "admin" },
+      // });
+
+      // if (existingAdmin) {
+      //   return res.status(httpStatusCode.BAD_REQUEST).json({
+      //     success: false,
+      //     message: "Admin already registered",
+      //   });
+      // }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Register admin if username is available
+      const [admin, created] = await User.findOrCreate({
+        where: { username },
+        defaults: {
+          password: hashedPassword,
+          accountRole: "admin",
+        },
+      });
+
+      if (!created) {
+        return res.status(httpStatusCode.BAD_REQUEST).json({
+          success: false,
+          message: "Username already exists",
+        });
+      }
+
+      logger.info("Admin registered successfully");
+
+      return res.status(httpStatusCode.CREATED).json({
+        success: true,
+        message: "Admin registered successfully",
+        data: {
+          id: admin.id,
+          username: admin.username,
+          accountRole: admin.accountRole,
+        },
+      });
+    } catch (error) {
+      logger.error(`Admin registration failed: ${error.name}`);
+
+      return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: "Failed to register admin",
+      });
+    }
+  }
   // Register user
   async register(req, res) {
     try {
@@ -58,6 +124,7 @@ class AuthController {
       const user = await User.create({
         username,
         password: hashedPassword,
+        accountRole: "user",
       });
 
       logger.info("User registered successfully");
@@ -89,7 +156,7 @@ class AuthController {
   async getUsers(req, res) {
     try {
       const users = await User.findAll({
-        attributes: ["id", "username"],
+        attributes: ["id", "username", "accountRole"],
         order: [["username", "ASC"]],
       });
 
@@ -163,6 +230,7 @@ class AuthController {
         data: {
           id: user.id,
           username: user.username,
+          accountRole: user.accountRole,
         },
       });
     } catch (error) {
@@ -234,12 +302,33 @@ class AuthController {
   }
 
   // Check authentication status
-  me(req, res) {
-    return res.status(httpStatusCode.OK).json({
-      success: true,
-      message: "User is authenticated",
-      data: req.admin,
-    });
+  // Get current authenticated user
+  async me(req, res) {
+    try {
+      const user = await User.findByPk(req.admin.id, {
+        attributes: ["id", "username", "accountRole"],
+      });
+
+      if (!user) {
+        return res.status(httpStatusCode.UNAUTHORIZED).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      return res.status(httpStatusCode.OK).json({
+        success: true,
+        message: "Authenticated user fetched successfully",
+        data: user,
+      });
+    } catch (error) {
+      logger.error(error.message);
+
+      return res.status(httpStatusCode.INTERNAL_SERVER_ERROR).json({
+        success: false,
+        message: "Failed to fetch authenticated user",
+      });
+    }
   }
 
   // User logout
