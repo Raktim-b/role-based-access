@@ -189,7 +189,7 @@ const MenuRow = ({
           latestChange && (isAuditMode || !doneState.checked);
 
         // Implementation Done checkbox
-        const showDoneCheckbox = isPending;
+        const showDoneCheckbox = !isAdmin && isPending;
 
         // Admin approval checkbox
         const showApprovalCheckbox = isAdmin && isAwaitingApproval;
