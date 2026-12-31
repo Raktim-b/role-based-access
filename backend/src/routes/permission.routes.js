@@ -4,7 +4,11 @@ const requireApprovalAdmin = require("../middleware/requireApprovalAdmin");
 
 const permissionRouter = express.Router();
 
-permissionRouter.put("/single", permissionController.assignPermission);
+permissionRouter.put(
+  "/single",
+  requireApprovalAdmin,
+  permissionController.assignPermission,
+);
 
 permissionRouter.get("/", permissionController.getPermissions);
 

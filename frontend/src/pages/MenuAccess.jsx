@@ -470,6 +470,7 @@ const MenuAccess = ({ onLogout, username }) => {
   // Handle permission change
   const handlePermissionChange = useCallback(
     (menuId, roleId, isAllowed) => {
+      if (!isAdmin || isAuditMode) return;
       const selectedDepartments =
         departmentId === "all" || !departmentId
           ? departments
@@ -508,12 +509,14 @@ const MenuAccess = ({ onLogout, username }) => {
 
       setMessage("");
     },
-    [departmentId, departments, savedPermissionMap],
+    [departmentId, departments, savedPermissionMap, isAdmin, isAuditMode],
   );
 
   // Save changed permissions
   const handleSave = async () => {
-    if (!hasChanges || busy) return;
+    if (!isAdmin || isAuditMode || !hasChanges || busy) {
+      return;
+    }
 
     setBusy("saving");
     setMessage("");
@@ -956,6 +959,7 @@ const MenuAccess = ({ onLogout, username }) => {
           auditUserId={auditUserId}
           setAuditUserId={handleAuditUserChange}
           isAuditMode={isAuditMode}
+          isAdmin={isAdmin}
         />
 
         {/* Status message */}

@@ -1984,6 +1984,19 @@ select {
   padding: 15px 20px;
   border-top: 1px solid #e2e8f0;
 }
+.permission-table .permission-readonly:disabled {
+  opacity: 1;
+  color: #263445;
+  cursor: default;
+}
+.permission-table .permission-readonly:disabled {
+  appearance: none;
+  background-image: none !important;
+  padding-right: 8px;
+  opacity: 1;
+  color: #263445;
+  cursor: not-allowed;
+}
 /* Modal body */
 
 .audit-modal-body {

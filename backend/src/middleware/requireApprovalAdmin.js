@@ -27,7 +27,7 @@ const requireApprovalAdmin = async (req, res, next) => {
     if (user.accountRole !== "admin") {
       return res.status(httpStatusCode.FORBIDDEN).json({
         success: false,
-        message: "Only admin can approve permissions",
+        message: "This action is restricted to admin accounts",
       });
     }
 

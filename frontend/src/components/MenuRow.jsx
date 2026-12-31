@@ -207,8 +207,10 @@ const MenuRow = ({
             <div className="permission-cell">
               {/* Permission dropdown */}
               <select
-                className={`form-select form-select-sm permission-select-${value}`}
-                disabled={disabled || isAuditMode}
+                className={`form-select form-select-sm permission-select-${value} ${
+                  !isAdmin ? "permission-readonly" : ""
+                }`}
+                disabled={disabled || isAuditMode || !isAdmin}
                 value={value}
                 onChange={(e) =>
                   onPermissionChange(
@@ -283,7 +285,6 @@ const MenuRow = ({
                 </span>
               )}
 
-              {/* Admin approval checkbox */}
               {/* Admin approval checkbox */}
               {showApprovalCheckbox && (
                 <span

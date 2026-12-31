@@ -17,6 +17,7 @@ const MenuFilters = ({
   auditUserId,
   setAuditUserId,
   isAuditMode,
+  isAdmin = false,
 }) => {
   // Main menu options
   const menuOptions = [
@@ -117,7 +118,7 @@ const MenuFilters = ({
         type="button"
         className="btn save-access-btn"
         onClick={onSave}
-        disabled={!!busy || !hasChanges || isAuditMode}
+        disabled={!isAdmin || !!busy || !hasChanges || isAuditMode}
       >
         {busy === "saving" ? "Saving..." : "Save access"}
       </button>
