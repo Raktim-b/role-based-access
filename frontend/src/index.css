@@ -1324,25 +1324,25 @@ select {
 }
 
 /* Permission changed from No to Yes */
-.permission-audit-allowed {
+/* .permission-audit-allowed {
   --audit-highlight: #b6e7ca;
   animation: permission-audit-blink 1.8s ease-in-out infinite;
-}
+} */
 
 /* Permission changed from Yes to No */
-.permission-audit-denied {
+/* .permission-audit-denied {
   --audit-highlight: #f4b4bd;
   animation: permission-audit-blink 1.8s ease-in-out infinite;
-}
+} */
 
 /* Darker blinking colors for parent rows */
-.parent-row .permission-audit-allowed {
+/* .parent-row .permission-audit-allowed {
   --audit-highlight: #287454;
-}
+} */
 
-.parent-row .permission-audit-denied {
+/* .parent-row .permission-audit-denied {
   --audit-highlight: #a03c4c;
-}
+} */
 .permission-eye-btn {
   display: inline-flex;
   align-items: center;
@@ -1384,10 +1384,10 @@ select {
     background-color: var(--audit-highlight);
   }
 
-  .permission-pending-cell::after {
+  /* .permission-pending-cell::after {
     animation: none;
     opacity: 1;
-  }
+  } */
 }
 
 /* Expanding and fading ring */
@@ -1694,7 +1694,7 @@ select {
   position: relative;
 }
 
-.permission-pending-cell::after {
+/* .permission-pending-cell::after {
   content: "";
   position: absolute;
   inset: 1px;
@@ -1702,7 +1702,7 @@ select {
   background-color: rgba(249, 115, 22, 0.12);
   pointer-events: none;
   animation: permission-pending-blink 1.5s ease-in-out infinite;
-}
+} */
 
 @keyframes permission-pending-blink {
   0%,
@@ -1716,9 +1716,41 @@ select {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .permission-pending-cell::after {
+  /* .permission-pending-cell::after {
     animation: none;
     opacity: 1;
+  } */
+} /* Blinking orange cell background */
+.permission-table tbody td.permission-pending-cell {
+  animation: permission-pending-background 1.5s ease-in-out infinite;
+}
+
+/* Remove old border indication */
+.permission-pending-cell::after {
+  content: none;
+}
+
+@keyframes permission-pending-background {
+  0%,
+  100% {
+    background-color: #ffe5cc;
+  }
+
+  50% {
+    background-color: #f97316;
+  }
+}
+
+/* Keep icons visible */
+.permission-pending-cell .permission-eye-btn,
+.permission-pending-cell .permission-history-btn {
+  color: #20375d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .permission-table tbody td.permission-pending-cell {
+    animation: none;
+    background-color: #ffe5cc;
   }
 }
 /* Department and timestamp */

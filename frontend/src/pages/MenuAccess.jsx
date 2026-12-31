@@ -59,6 +59,16 @@ const MenuAccess = ({ onLogout, username }) => {
   const [auditResult, setAuditResult] = useState(null);
 
   const isAuditMode = auditUserId !== "none";
+  const auditKey = JSON.stringify([
+    departmentId,
+    auditUserId,
+    username,
+    auditRefresh,
+  ]);
+  const permissionHistoryKeys =
+    auditResult?.key === auditKey
+      ? auditResult.permissionHistoryKeys
+      : undefined;
   // Load initial data
   useEffect(() => {
     const controller = new AbortController();
@@ -150,7 +160,9 @@ const MenuAccess = ({ onLogout, username }) => {
       const hasPendingChange = records.some(
         (record) => record && Number(record.revision) > 0 && !record.isDone,
       );
-
+      const hasChangeHistory =
+        records.some((record) => Number(record?.revision) > 0) ||
+        Boolean(permissionHistoryKeys?.has(`${menuId}-${roleId}`));
       return {
         checked: records.length > 0 && completedCount === records.length,
 
@@ -161,9 +173,10 @@ const MenuAccess = ({ onLogout, username }) => {
         isAllDepartments: departmentId === "all",
 
         hasPendingChange,
+        hasChangeHistory,
       };
     },
-    [departmentId, departments, savedPermissionMap],
+    [departmentId, departments, savedPermissionMap, permissionHistoryKeys],
   );
   const handleDoneChange = async (menuId, roleId, isDone) => {
     if (busy || hasChanges || isAuditMode) return;
@@ -514,12 +527,6 @@ const MenuAccess = ({ onLogout, username }) => {
     },
     [departmentId, auditRefresh, username],
   );
-  const auditKey = JSON.stringify([
-    departmentId,
-    auditUserId,
-    username,
-    auditRefresh,
-  ]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -547,6 +554,11 @@ const MenuAccess = ({ onLogout, username }) => {
 
         if (controller.signal.aborted) return;
 
+        // Include history from all users
+        const permissionHistoryKeys = new Set(
+          permissionRes.data.data.map((log) => `${log.menuId}-${log.roleId}`),
+        );
+
         // Hide own indicators only in normal mode
         const permissionLogs = permissionRes.data.data.filter(
           (log) => auditUserId !== "none" || log.username !== username,
@@ -568,6 +580,7 @@ const MenuAccess = ({ onLogout, username }) => {
           key: auditKey,
           permissionMap,
           userMap,
+          permissionHistoryKeys,
           error: "",
         });
       } catch (error) {

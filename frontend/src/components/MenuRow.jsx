@@ -164,7 +164,7 @@ const MenuRow = ({
         }
 
         const value =
-          isAuditMode && latestChangex
+          isAuditMode && latestChange
             ? String(latestChange.newValue)
             : getPermissionValue(menu.id, role.id);
         const doneState = getDoneState(menu.id, role.id);
@@ -177,18 +177,22 @@ const MenuRow = ({
           latestChange && (isAuditMode || !doneState.checked);
 
         // Red or green background animation
-        const auditClass = showLatestChange
-          ? latestChange.newValue
-            ? "permission-audit-allowed"
-            : "permission-audit-denied"
-          : "";
+        // const auditClass = showLatestChange
+        //   ? latestChange.newValue
+        //     ? "permission-audit-allowed"
+        //     : "permission-audit-denied"
+        //   : "";
 
         return (
+          // <td
+          //   key={role.id}
+          //   className={[isPending ? "permission-pending-cell" : "", auditClass]
+          //     .filter(Boolean)
+          //     .join(" ")}
+          // >
           <td
             key={role.id}
-            className={[isPending ? "permission-pending-cell" : "", auditClass]
-              .filter(Boolean)
-              .join(" ")}
+            className={isPending ? "permission-pending-cell" : ""}
           >
             <div className="permission-cell">
               {/* Permission dropdown */}
@@ -231,7 +235,7 @@ const MenuRow = ({
 
               {/* Implementation done checkbox */}
 
-              {!isAuditMode && doneState.hasPendingChange && (
+              {!isAuditMode && doneState.hasChangeHistory && (
                 <span
                   className="permission-done-wrapper"
                   title={
