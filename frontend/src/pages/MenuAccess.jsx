@@ -145,7 +145,7 @@ const MenuAccess = ({ onLogout, username }) => {
   const savedPermissionMap = useMemo(() => {
     return new Map(savedPermissions.map((item) => [getKey(item), item]));
   }, [savedPermissions]);
-  const getDoneState = useCallback(
+  const getTrackedRecords = useCallback(
     (menuId, roleId) => {
       const selectedDepartments =
         departmentId === "all"
@@ -154,64 +154,57 @@ const MenuAccess = ({ onLogout, username }) => {
               (dept) => String(dept.id) === String(departmentId),
             );
 
-      const records = selectedDepartments.map((dept) =>
-        savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
-      );
+      return selectedDepartments
+        .map((dept) => savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`))
+        .filter((record) => record && Number(record.revision) > 0);
+    },
+    [departmentId, departments, savedPermissionMap],
+  );
+  const getDoneState = useCallback(
+    (menuId, roleId) => {
+      const records = getTrackedRecords(menuId, roleId);
 
       const completedCount = records.filter(
-        (record) => record?.isDone === true || record?.isDone === 1,
+        (record) => record.isDone === true || record.isDone === 1,
       ).length;
 
-      // Check whether a changed permission is still pending
-      const hasPendingChange = records.some(
-        (record) => record && Number(record.revision) > 0 && !record.isDone,
-      );
+      const checked = records.length > 0 && completedCount === records.length;
+
+      const hasPendingChange = completedCount < records.length;
+
       const hasChangeHistory =
-        records.some((record) => Number(record?.revision) > 0) ||
-        Boolean(permissionHistoryKeys?.has(`${menuId}-${roleId}`)); // Check whether all selected department permissions
-      // have been approved by the admin
+        records.length > 0 ||
+        Boolean(permissionHistoryKeys?.has(`${menuId}-${roleId}`));
+
       const approved =
-        records.length > 0 &&
+        checked &&
         records.every(
-          (record) =>
-            (record?.isDone === true || record?.isDone === 1) &&
-            (record?.isApproved === true || record?.isApproved === 1),
+          (record) => record.isApproved === true || record.isApproved === 1,
         );
+
       return {
-        checked: records.length > 0 && completedCount === records.length,
-
+        checked,
         mixed: completedCount > 0 && completedCount < records.length,
-
-        canUpdate: records.length > 0 && records.every(Boolean),
-
+        canUpdate: records.length > 0,
         isAllDepartments: departmentId === "all",
-
         hasPendingChange,
         hasChangeHistory,
         approved,
       };
     },
-    [departmentId, departments, savedPermissionMap, permissionHistoryKeys],
+    [getTrackedRecords, departmentId, permissionHistoryKeys],
   );
   const handleDoneChange = async (menuId, roleId, isDone) => {
     if (busy || hasChanges || isAuditMode) return;
 
-    const selectedDepartments =
-      departmentId === "all"
-        ? departments
-        : departments.filter(
-            (dept) => String(dept.id) === String(departmentId),
-          );
-
-    const records = selectedDepartments.map((dept) =>
-      savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
+    const records = getTrackedRecords(menuId, roleId).filter(
+      (record) => (record.isDone === true || record.isDone === 1) !== isDone,
     );
 
-    if (!records.length || records.some((record) => !record)) {
-      setMessage("Save all applicable permissions first");
+    if (!records.length) {
+      setMessage("No applicable implementation changes found");
       return;
     }
-
     try {
       setBusy("updating-done");
       setMessage("");
@@ -289,22 +282,10 @@ const MenuAccess = ({ onLogout, username }) => {
       return;
     }
 
-    // Get selected departments
-    const selectedDepartments =
-      departmentId === "all"
-        ? departments
-        : departments.filter(
-            (dept) => String(dept.id) === String(departmentId),
-          );
+    const records = getTrackedRecords(menuId, roleId);
 
-    // Get corresponding permission records
-    const records = selectedDepartments.map((dept) =>
-      savedPermissionMap.get(`${dept.id}-${menuId}-${roleId}`),
-    );
-
-    // Validate applicable permissions
-    if (!records.length || records.some((record) => !record)) {
-      setMessage("Applicable permissions not found");
+    if (!records.length) {
+      setMessage("No applicable permissions found");
       return;
     }
 
